@@ -1,6 +1,7 @@
 """
 Powerwiki utils
 """
+
 import re
 
 from django.urls import reverse

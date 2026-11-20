@@ -128,7 +128,7 @@ Configuration
 
     Default::
 
-        POWERWIKI_HTML_ENGINE = "html.parser"
+        POWERWIKI_HTML_PARSER = "html.parser"
 
 
 Templates

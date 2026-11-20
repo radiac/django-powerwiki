@@ -3,6 +3,7 @@ Webpack context processor
 
 If you are looking at this to see how to use powerwiki, you can ignore this file
 """
+
 import logging
 import socket
 

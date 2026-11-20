@@ -1,9 +1,9 @@
 name: PyPI
 
 on:
-   push:
-     tags:
-       - 'v*'
+  push:
+    tags:
+      - 'v*'
 
 jobs:
   publish:
@@ -12,21 +12,17 @@ jobs:
     permissions:
       id-token: write
     steps:
-    - uses: actions/checkout@v2
-    - name: Set up Python 3.9
-      uses: actions/setup-python@v2
+    - uses: actions/checkout@v7.0.1
+    - uses: actions/setup-python@v7.1.0
       with:
-        python-version: 3.9
+        python-version: "3.14"
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install --upgrade setuptools build wheel
+        pip install --upgrade build
     - name: Build a binary wheel and a source tarball
       run: |
         python -m build
     - name: Publish to PyPI
       if: startsWith(github.ref, 'refs/tags')
-      uses: pypa/gh-action-pypi-publish@release/v1
-      with:
-        username: __token__
-        password: ${{ secrets.PYPI_TOKEN }}
+      uses: pypa/gh-action-pypi-publish@v1.14.3

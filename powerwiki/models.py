@@ -14,7 +14,6 @@ from django.utils.html import mark_safe
 from . import app_settings, constants, utils
 from .markup.loader import engine_field_choices, get_engine, load_engines
 
-
 if "django.contrib.postgres" in settings.INSTALLED_APPS:
     from django.contrib.postgres.search import (
         SearchHeadline,

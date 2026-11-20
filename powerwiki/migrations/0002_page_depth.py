@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('powerwiki', '0001_initial'),
+        ("powerwiki", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='page',
-            name='depth',
+            model_name="page",
+            name="depth",
             field=models.PositiveIntegerField(default=0),
         ),
     ]

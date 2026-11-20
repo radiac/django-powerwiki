@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,11 +10,18 @@ authors = [
     { name="Richard Terry", email="code@radiac.net" },
 ]
 readme = "README.rst"
+license = "BSD-3-Clause"
+license-files = ["LICENSE.md"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Framework :: Django",
-    "License :: OSI Approved :: BSD License",
+    "Framework :: Django :: 3.2",
+    "Framework :: Django :: 4.2",
+    "Framework :: Django :: 5.1",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
     "Operating System :: OS Independent",
 ]
 keywords = ["django", "wiki"]
@@ -28,10 +35,34 @@ dependencies = [
 ]
 
 [project.urls]
-"Homepage" = "https://radiac.net/projects/django-powerwiki/"
-"Documentation" = "https://django-powerwiki.readthedocs.io/en/latest/"
-"Source" = "https://github.com/radiac/django-powerwiki"
-"Bug Tracker" = "https://github.com/radiac/django-powerwiki/issues"
+Homepage = "https://radiac.net/projects/django-powerwiki/"
+Documentation = "https://django-powerwiki.readthedocs.io/en/latest/"
+Changelog = "https://django-powerwiki.readthedocs.io/en/latest/changelog.html"
+Repository = "https://github.com/radiac/django-powerwiki"
+Issues = "https://github.com/radiac/django-powerwiki/issues"
+
+[dependency-groups]
+dev = [
+    # Dev tools
+    "ruff",
+    # Testing
+    "psycopg2-binary",
+    "pillow",
+    "model_bakery",
+    "pytest",
+    "pytest-cov",
+    "pytest-django",
+    # Docs
+    "sphinx",
+    "sphinx-autobuild",
+    "sphinx_radiac_theme @ git+https://github.com/radiac/sphinx_radiac_theme.git",
+]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.package-data]
+powerwiki = ["static/**/*", "templates/**/*"]
 
 [tool.setuptools.packages.find]
 include = ["powerwiki*"]
@@ -47,28 +78,11 @@ testpaths = [
     "powerwiki",
     "example",
 ]
+pythonpath = ["."]
 DJANGO_SETTINGS_MODULE = "tests.settings"
 
 [tool.coverage.run]
 source = ["powerwiki"]
-
-[tool.black]
-line-length = 88
-target-version = ["py39"]
-include = "\\.pyi?$"
-
-[tool.isort]
-multi_line_output = 3
-line_length = 88
-known_django = "django"
-sections = ["FUTURE", "STDLIB", "DJANGO", "THIRDPARTY", "FIRSTPARTY", "LOCALFOLDER"]
-include_trailing_comma = true
-lines_after_imports = 2
-skip = [".git", "node_modules", ".tox"]
-
-[tool.mypy]
-follow_imports = "skip"
-ignore_missing_imports = true
 
 [tool.doc8]
 max-line-length = 88
@@ -76,8 +90,8 @@ ignore-path = ["*.txt", ".tox", "node_modules"]
 
 [tool.ruff]
 line-length = 88
-select = ["E", "F"]
-ignore = [
+lint.select = ["E", "F"]
+lint.ignore = [
     "E501",  # line length
 ]
 exclude = [

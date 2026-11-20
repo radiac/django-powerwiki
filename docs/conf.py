@@ -32,7 +32,7 @@ def find_version(*paths):
 # -- Project information -----------------------------------------------------
 
 project = "django-powerwiki"
-copyright = "2020, Richard Terry"
+copyright = "2014-2026, Richard Terry"
 author = "Richard Terry"
 
 # The short X.Y version

@@ -1,6 +1,7 @@
 """
 Test parse_url in html.py
 """
+
 from django.core.exceptions import ValidationError
 
 import pytest

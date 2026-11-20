@@ -1,3 +1,0 @@
-include LICENSE
-recursive-include powerwiki/static *
-recursive-include powerwiki/templates *

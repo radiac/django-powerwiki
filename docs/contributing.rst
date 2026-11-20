@@ -11,17 +11,19 @@ elsewhere.
 Installing
 ==========
 
-The easiest way to work on Powerwiki is to fork the project on github, then use
-docker compose to create the environments::
+Fork the project on GitHub, clone your fork, then create a virtual environment and
+install the project with its development dependencies using `uv <https://docs.astral.sh/uv/>`_:
 
-    cp docker-compose.dev.yml.default docker-compose.dev.yml
-    docker-compose -f docker-compose.dev.yml up postgres
-    docker-compose -f docker-compose.dev.yml up backend
-    docker-compose -f docker-compose.dev.yml up frontend
+.. code-block:: bash
 
+    git clone https://github.com/<your-username>/django-powerwiki.git
+    cd django-powerwiki
+    uv venv .venv
+    source .venv/bin/activate
+    uv pip install -e . --group dev
 
-Run these in separate terminals to run PostgreSQL, Django, and Webpack in development
-mode with HMR.
+The ``dev`` group includes everything needed for testing and building the docs. It
+includes ``psycopg2-binary``, so you can also test against PostgreSQL.
 
 
 Building JavaScript
@@ -37,7 +39,7 @@ Testing
 
 It is greatly appreciated when contributions come with unit tests.
 
-Use ``pytest`` to run the tests on your current installation::
+Use ``pytest`` to run the tests in your virtual environment::
 
   pytest
 

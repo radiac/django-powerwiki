@@ -1,6 +1,7 @@
 """
 Test conversion functions in html.py
 """
+
 from model_bakery import baker
 
 from powerwiki.constants import SCHEME_WIKI

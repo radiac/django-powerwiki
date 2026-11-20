@@ -9,7 +9,6 @@ import powerwiki.models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -82,7 +81,9 @@ class Migration(migrations.Migration):
                     ),
                 ),
             ],
-            options={"ordering": ("title",),},
+            options={
+                "ordering": ("title",),
+            },
         ),
         migrations.CreateModel(
             name="WikiPermissions",
@@ -221,6 +222,9 @@ class Migration(migrations.Migration):
                     ),
                 ),
             ],
-            options={"ordering": ("title",), "unique_together": {("wiki", "path")},},
+            options={
+                "ordering": ("title",),
+                "unique_together": {("wiki", "path")},
+            },
         ),
     ]

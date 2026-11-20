@@ -4,7 +4,6 @@ from django.utils.safestring import mark_safe
 
 from ..models import HEADLINE_START, HEADLINE_STOP
 
-
 register = template.Library()
 
 
