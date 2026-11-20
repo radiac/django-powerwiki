@@ -1,0 +1,12 @@
+{
+  "name": "powerwiki-vendor",
+  "private": true,
+  "dependencies": {
+    "codemirror": "^6",
+    "@codemirror/lang-markdown": "^6",
+    "@codemirror/language": "^6"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25"
+  }
+}

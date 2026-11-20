@@ -12,7 +12,7 @@
             {% if wiki.logo %}
               <img src="{{ wiki.logo.url }}">
             {% else %}
-              <img src="{% static "powerwiki/logo_default.svg" %}">
+              <img src="{% static "powerwiki/images/logo_default.svg" %}">
             {% endif %}
             {% if wiki.description %}<div>{{ wiki.description }}</div>{% endif %}
           </a>
@@ -34,7 +34,7 @@
           {% if wiki.logo %}
             <img src="{{ wiki.logo.url }}">
           {% else %}
-            <img src="{% static "powerwiki/logo_default.svg" %}">
+            <img src="{% static "powerwiki/images/logo_default.svg" %}">
           {% endif %}
           {% if wiki.description %}<div>{{ wiki.description }}</div>{% endif %}
         </a>

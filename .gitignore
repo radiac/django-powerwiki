@@ -18,3 +18,8 @@ example/db.sqlite3
 build
 dist
 docs/_build
+
+# Vendor
+vendor/node_modules
+vendor/build/*
+!vendor/build/.gitkeep

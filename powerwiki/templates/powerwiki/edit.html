@@ -1,4 +1,10 @@
 {% extends "powerwiki/base.html" %}
+{% load static %}
+
+{% block js %}
+    {{ block.super }}
+    <script type="module" src="{% static "powerwiki/edit.js" %}"></script>
+{% endblock %}
 
 {% block wiki_menu %}
     {% if show_url %}
