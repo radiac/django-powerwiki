@@ -44,17 +44,18 @@ class WikiQuerySet(models.QuerySet):
             return self
 
         # Everyone gets public
-        rules = models.Q(constants.PERM_PUBLIC)
-        if user.is_authenticated:
-            rules |= models.Q(constants.PERM_USERS)
+        rules = models.Q(perm_read=constants.PERM_PUBLIC)
         if user.is_staff:
-            rules |= models.Q(constants.PERM_STAFF)
+            rules |= models.Q(perm_read=constants.PERM_STAFF)
 
-        # And per-wiki
-        special_wikis = WikiPermissions.objects.filter(
-            user=user, can_read=True
-        ).value_list("wiki_id", flat=True)
-        rules |= models.Q(id__in=special_wikis)
+        if user.is_authenticated:
+            rules |= models.Q(perm_read=constants.PERM_USERS)
+
+            # And per-user
+            special_wikis = WikiPermissions.objects.filter(
+                user=user, can_read=True
+            ).values_list("wiki_id", flat=True)
+            rules |= models.Q(id__in=special_wikis)
 
         return self.filter(rules)
 
