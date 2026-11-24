@@ -1,3 +1,5 @@
+from django.contrib.auth.models import AnonymousUser
+
 from powerwiki import app_settings
 from powerwiki.markup.md import Markdown
 from powerwiki.markup.rest import RestructuredText
@@ -38,7 +40,7 @@ def test_explicit_engine__is_kept(db):
 
 def test_default_page__renders_as_markdown(wiki):
     page = Page.objects.create(wiki=wiki, path="page", title="Page", content="# Hi")
-    assert "<h1>Hi</h1>" in str(page.render_content(None))
+    assert "<h1>Hi</h1>" in str(page.render_content(AnonymousUser()))
 
 
 def test_engine_labels():

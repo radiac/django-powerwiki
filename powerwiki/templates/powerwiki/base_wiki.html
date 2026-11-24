@@ -2,6 +2,12 @@
 
 {% block wiki_sidebar %}
 <div class="powerwiki__sidebar">
-  <div class="powerwiki__sidebar__inner"></div>
+  <div class="powerwiki__sidebar__inner">
+    <ul>
+      {% if settings_url %}
+        <li><a href="{{ settings_url }}">Settings</a></li>
+      {% endif %}
+    </ul>
+  </div>
 </div>
 {% endblock %}

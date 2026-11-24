@@ -51,10 +51,10 @@ class WikiQuerySet(models.QuerySet):
         if user.is_authenticated:
             rules |= models.Q(perm_read=constants.PERM_USERS)
 
-            # And per-user
-            special_wikis = WikiPermissions.objects.filter(
-                user=user, can_read=True
-            ).values_list("wiki_id", flat=True)
+            # And per-user - if they have a permission they can read
+            special_wikis = WikiUserPermission.objects.filter(user=user).values_list(
+                "wiki_id", flat=True
+            )
             rules |= models.Q(id__in=special_wikis)
 
         return self.filter(rules)
@@ -91,13 +91,19 @@ class Wiki(models.Model):
         verbose_name="Edit permission",
         help_text="Default edit permissions",
     )
+    perm_manage = models.IntegerField(
+        default=constants.PERM_SU,
+        choices=constants.MANAGE_PERM_CHOICES,
+        verbose_name="Manage permission",
+        help_text="Who can manage wiki settings",
+    )
     markup_engine = models.CharField(
         max_length=255,
         default=app_settings.MARKUP_ENGINE_DEFAULT,
         choices=engine_field_choices(),
     )
     users = models.ManyToManyField(
-        get_user_model(), through="WikiPermissions", related_name="wikis"
+        get_user_model(), through="WikiUserPermission", related_name="wikis"
     )
 
     objects = WikiQuerySet.as_manager()
@@ -113,41 +119,41 @@ class Wiki(models.Model):
             "powerwiki:page", self.slug, app_settings.FRONT_PATH
         )
 
-    def can_read(self, user):
+    def get_user_permission(self, user):
+        """
+        Get the per-user permission for this wiki, or None
+        """
+        if not user.is_authenticated:
+            return None
+        return self.user_permissions.filter(user=user).first()
+
+    def can_read(self, user) -> bool:
         """
         Check that the user can read
-        Returns bool
+
+        Anyone with a per-user permission for the wiki can read it.
         """
-        # Check generic wiki permission
         if utils.has_permission(user, self.perm_read):
             return True
+        return self.get_user_permission(user) is not None
 
-        # Check overrides
-        if not user.is_authenticated:
-            return False
-        try:
-            user_perm = self.user_permissions.get(user=user)
-        except self.user_permissions.model.DoesNotExist:
-            return False
-        return user_perm.can_read
-
-    def can_edit(self, user):
+    def can_edit(self, user) -> bool:
         """
-        Check that the user can read
-        Returns bool
+        Check that the user can edit
         """
-        # Check generic wiki permission
         if utils.has_permission(user, self.perm_edit):
             return True
+        user_perm = self.get_user_permission(user)
+        return user_perm is not None and user_perm.can_edit
 
-        # Check overrides
-        if not user.is_authenticated:
-            return False
-        try:
-            user_perm = self.user_permissions.get(user=user)
-        except self.user_permissions.model.DoesNotExist:
-            return False
-        return user_perm.can_edit
+    def can_manage(self, user) -> bool:
+        """
+        Check that the user can manage the wiki's settings
+        """
+        if utils.has_permission(user, self.perm_manage):
+            return True
+        user_perm = self.get_user_permission(user)
+        return user_perm is not None and user_perm.can_manage
 
     def gen_breadcrumbs(self, page_path=None):
         """
@@ -185,15 +191,23 @@ class Wiki(models.Model):
         return breadcrumbs
 
 
-class WikiPermissions(models.Model):
+class WikiUserPermission(models.Model):
+    """
+    Per-user access to a wiki, on top of the wiki's general permissions
+
+    Having a permission at all means the user can read the wiki.
+    """
+
     user = models.ForeignKey(
         get_user_model(), related_name="wiki_permissions", on_delete=models.CASCADE
     )
     wiki = models.ForeignKey(
         Wiki, related_name="user_permissions", on_delete=models.CASCADE
     )
-    can_read = models.BooleanField(default=True, help_text="User can read the wiki")
-    can_edit = models.BooleanField(default=True, help_text="User can edit the wiki")
+    can_edit = models.BooleanField(default=False, help_text="User can edit the wiki")
+    can_manage = models.BooleanField(
+        default=False, help_text="User can manage wiki settings"
+    )
 
 
 class PageQuerySet(models.QuerySet):

@@ -1,10 +1,30 @@
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
-from . import app_settings, archive, forms, html, models
-from .decorators import edit_required, get_wiki, permission_required, read_required
+from . import app_settings, archive, constants, forms, html, models, utils
+from .decorators import (
+    edit_required,
+    get_wiki,
+    manage_required,
+    permission_required,
+    read_required,
+)
 from .utils import reverse_to_asset, reverse_to_page, title_from_path
+
+
+def get_wiki_context(wiki, user):
+    """
+    Template context shared by views which extend ``base_wiki.html``
+    """
+    return {
+        "settings_url": (
+            reverse_to_page("powerwiki:wiki-settings", wiki.slug)
+            if wiki.can_manage(user)
+            else None
+        ),
+    }
 
 
 @permission_required(app_settings.PERM_INDEX)
@@ -24,6 +44,11 @@ def index(request):
             "archived_wikis": available_wikis.archived(),
             "body_class": "powerwiki_index",
             "search_form": forms.SearchForm(available_wikis=available_wikis),
+            "create_wiki_url": (
+                reverse("powerwiki:wiki-add")
+                if utils.has_permission(request.user, constants.PERM_STAFF)
+                else None
+            ),
         },
     )
 
@@ -74,6 +99,7 @@ def page(request, wiki, wiki_slug, page_path=None):
             "breadcrumbs": wiki.gen_breadcrumbs(page_path),
             "child_index": child_index,
             "edit_url": edit_url,
+            **get_wiki_context(wiki, request.user),
             "body_class": "powerwiki_show",
         },
         status=404 if not page else None,
@@ -332,5 +358,75 @@ def asset_edit(request, wiki, wiki_slug, asset_name):
             "title": "Edit asset %s" % asset_name,
             "breadcrumbs": breadcrumbs,
             "body_class": "powerwiki_asset_edit",
+        },
+    )
+
+
+@permission_required(constants.PERM_STAFF)
+def wiki_create(request):
+    """
+    Create a new wiki
+    """
+    if request.method == "POST":
+        form = forms.WikiCreateForm(request.POST, request.FILES)
+        if form.is_valid():
+            # Staff can create wikis which staff can manage; a superuser's wikis
+            # are managed by superusers until they decide otherwise
+            wiki = form.save(commit=False)
+            wiki.perm_manage = constants.PERM_STAFF
+            if request.user.is_superuser:
+                wiki.perm_manage = constants.PERM_SU
+            wiki.save()
+            return redirect(wiki.get_absolute_url())
+    else:
+        form = forms.WikiCreateForm()
+
+    return render(
+        request,
+        "powerwiki/wiki_create.html",
+        {
+            "title": "Add Wiki",
+            "breadcrumbs": [
+                {"title": "Add Wiki", "class": "", "url": reverse("powerwiki:wiki-add")}
+            ],
+            "form": form,
+            "body_class": "powerwiki_add",
+        },
+    )
+
+
+@get_wiki
+@manage_required
+def wiki_settings(request, wiki, wiki_slug):
+    """
+    Change a wiki's settings and per-user permissions
+    """
+    if request.method == "POST":
+        form = forms.WikiForm(request.POST, request.FILES, instance=wiki)
+        formset = forms.WikiUserPermissionFormSet(request.POST, instance=wiki)
+        if form.is_valid() and formset.is_valid():
+            form.save()
+            formset.save()
+            return redirect(wiki.get_absolute_url())
+    else:
+        form = forms.WikiForm(instance=wiki)
+        formset = forms.WikiUserPermissionFormSet(instance=wiki)
+
+    settings_url = reverse_to_page("powerwiki:wiki-settings", wiki_slug)
+    return render(
+        request,
+        "powerwiki/wiki_settings.html",
+        {
+            "title": f"{wiki.title} - Settings",
+            "wiki": wiki,
+            "wiki_slug": wiki_slug,
+            "breadcrumbs": (
+                wiki.gen_breadcrumbs(app_settings.FRONT_PATH)
+                + [{"title": "Wiki Settings", "class": "", "url": settings_url}]
+            ),
+            "form": form,
+            "formset": formset,
+            "body_class": "powerwiki_settings",
+            **get_wiki_context(wiki, request.user),
         },
     )

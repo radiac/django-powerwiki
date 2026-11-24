@@ -1,0 +1,15 @@
+{% extends "powerwiki/base.html" %}
+
+{% block wiki_content %}
+<div class="powerwiki__settings">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    {{ form.as_p }}
+
+    <div class="powerwiki__settings__actions">
+      <input type="submit" value="Create wiki">
+    </div>
+  </form>
+</div>
+{% endblock %}

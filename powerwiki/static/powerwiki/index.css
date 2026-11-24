@@ -402,6 +402,29 @@ body.powerwiki_search .powerwiki__content ul {
 }
 
 
+/* Wiki settings / create pages */
+
+body.powerwiki_settings .powerwiki__content,
+body.powerwiki_add .powerwiki__content {
+  padding: 0.5rem 1rem;
+
+  & h2 {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1.1rem;
+  }
+
+  & .powerwiki__settings__actions {
+    margin-top: 1rem;
+  }
+}
+
+.powerwiki__buttons {
+  margin-top: 1rem;
+  display: flex;
+  gap: 1rem;
+}
+
+
 /* Index page */
 
 body.powerwiki_index .powerwiki__content {

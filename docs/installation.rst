@@ -9,10 +9,13 @@ Installation
 
 #. Add to ``INSTALLED_APPS``::
 
-    INSTALLED_APPS = (
-        ...
-        "powerwiki",
-    )
+      INSTALLED_APPS = (
+          ...
+          "fancy_formset",
+          "powerwiki",
+      )
+
+   Note you're also adding the dependency ``fancy_formset``.
 
    If you're using postgresql, also add ``"django.contrib.postgres"`` for full text
    search support.

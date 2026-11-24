@@ -1,6 +1,8 @@
 from django import forms
+from django.forms import inlineformset_factory
+from fancy_formset import FancyInlineFormSet
 
-from .models import Asset, Page, Wiki
+from .models import Asset, Page, Wiki, WikiUserPermission
 
 
 class PageForm(forms.ModelForm):
@@ -69,3 +71,38 @@ class SearchForm(forms.Form):
         q = self.cleaned_data["q"]
         q = q.strip()
         return q
+
+
+class WikiForm(forms.ModelForm):
+    class Meta:
+        model = Wiki
+        fields = [
+            "title",
+            "slug",
+            "description",
+            "logo",
+            "archived",
+            "perm_read",
+            "perm_edit",
+            "perm_manage",
+            "markup_engine",
+        ]
+
+
+class WikiCreateForm(WikiForm):
+    """
+    Create a wiki; who can manage it is set from who creates it, not chosen
+    """
+
+    class Meta(WikiForm.Meta):
+        fields = [f for f in WikiForm.Meta.fields if f != "perm_manage"]
+
+
+WikiUserPermissionFormSet = inlineformset_factory(
+    Wiki,
+    WikiUserPermission,
+    formset=FancyInlineFormSet,
+    fields=["user", "can_edit", "can_manage"],
+    extra=1,
+    can_delete=True,
+)

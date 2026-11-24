@@ -301,8 +301,8 @@ def process(html: str, wiki: Wiki, page: Page, user: AbstractUser):
 
     # Look up wikis and check permissions
     wiki_slugs = list(page_tags.keys()) + list(asset_tags.keys())
-    wikis = Wiki.objects.filter(slug__in=wiki_slugs)
-    available_wikis = {wiki.slug: wiki for wiki in wikis if wiki.can_read(user)}
+    wikis = Wiki.objects.can_read(user).filter(slug__in=wiki_slugs)
+    available_wikis = {wiki.slug: wiki for wiki in wikis}
 
     # Look up and replace pages
     for wiki_slug, paths in page_tags.items():

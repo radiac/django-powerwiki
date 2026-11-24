@@ -1,0 +1,43 @@
+{% extends "powerwiki/base_wiki.html" %}
+{% load static %}
+
+{% block css %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static "fancy_formset/formset.min.css" %}">
+{% endblock %}
+
+{% block js %}
+  {{ block.super }}
+  <script src="{% static "fancy_formset/formset.js" %}"></script>
+  <script>{{ formset.fancy_init }}</script>
+{% endblock %}
+
+{% block wiki_content %}
+<div class="powerwiki__settings">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <h2>Wiki</h2>
+    {{ form.as_p }}
+
+    <h2>User permissions</h2>
+    <p>Anyone listed here can read the wiki.</p>
+    <div data-formset="{{ formset.prefix }}">
+      {{ formset.management_form }}
+      {{ formset.non_form_errors }}
+      <fieldset style="display: none">
+        {{ formset.empty_form.as_p }}
+      </fieldset>
+      {% for perm_form in formset %}
+        <fieldset>
+          {{ perm_form.as_p }}
+        </fieldset>
+      {% endfor %}
+    </div>
+
+    <div class="powerwiki__settings__actions">
+      <input type="submit" value="Save">
+    </div>
+  </form>
+</div>
+{% endblock %}

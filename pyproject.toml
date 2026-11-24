@@ -32,6 +32,7 @@ dependencies = [
     "beautifulsoup4",
     "docutils",
     "markdown",
+    "django-fancy-formset",
 ]
 
 [project.urls]

@@ -40,6 +40,12 @@ urlpatterns = [
         name="import",
     ),
     re_path(
+        rf"^{url_prefix}_settings/$",
+        views.wiki_settings,
+        url_dict,
+        name="wiki-settings",
+    ),
+    re_path(
         rf"^{url_prefix}_search/$",
         views.search,
         url_dict,
@@ -61,6 +67,7 @@ urlpatterns = [
 ]
 
 if not app_settings.SINGLE_MODE:
-    urlpatterns.append(
+    urlpatterns += [
         re_path(r"^$", views.index, name="index"),
-    )
+        path("_wiki/add/", views.wiki_create, name="wiki-add"),
+    ]

@@ -56,13 +56,16 @@ def permission_required(permission, login_url=None):
     return user_passes_test(check_perms, login_url=login_url)
 
 
-def read_required(fn):
+def _check_required(fn, can):
     """
+    Wrap a view so it is only called if ``can(wiki, user)`` is true, eg
+    ``Wiki.can_read``
+
     Must be called on a function already decorated with @get_wiki
     """
 
     def wrapper(request, wiki, *args, **kwargs):
-        if not wiki.can_read(request.user):
+        if not can(wiki, request.user):
             if request.user.is_authenticated:
                 raise PermissionDenied
             # Make auth decorator fail to force user to login form
@@ -70,19 +73,24 @@ def read_required(fn):
         return fn(request, wiki, *args, **kwargs)
 
     return wrapper
+
+
+def read_required(fn):
+    """
+    Must be called on a function already decorated with @get_wiki
+    """
+    return _check_required(fn, models.Wiki.can_read)
 
 
 def edit_required(fn):
     """
     Must be called on a function already decorated with @get_wiki
     """
+    return _check_required(fn, models.Wiki.can_edit)
 
-    def wrapper(request, wiki, *args, **kwargs):
-        if not wiki.can_edit(request.user):
-            if request.user.is_authenticated:
-                raise PermissionDenied
-            # Make auth decorator fail to force user to login form
-            return user_passes_test(lambda u: False)(lambda r: None)(request)
-        return fn(request, wiki, *args, **kwargs)
 
-    return wrapper
+def manage_required(fn):
+    """
+    Must be called on a function already decorated with @get_wiki
+    """
+    return _check_required(fn, models.Wiki.can_manage)

@@ -14,6 +14,11 @@ PERM_CHOICES = (
     (PERM_PUBLIC, "Public"),
 )
 
+MANAGE_PERM_CHOICES = (
+    (PERM_SU, "Superusers only"),
+    (PERM_STAFF, "Staff and superusers"),
+)
+
 # URL scheme names
 SCHEME_WIKI = "wiki"
 SCHEME_ASSET = "asset"

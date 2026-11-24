@@ -50,6 +50,12 @@
   {% else %}
     <p>There are no wikis available.</p>
   {% endif %}
+
+  {% if create_wiki_url %}
+    <div class="powerwiki__buttons">
+      <a href="{{ create_wiki_url }}" class="button">Add wiki</a>
+    </div>
+  {% endif %}
 {% endblock %}
 
 

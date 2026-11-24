@@ -1,18 +1,19 @@
 from django.contrib import admin
 
-from .models import Asset, Page, Wiki, WikiPermissions
+from .models import Asset, Page, Wiki, WikiUserPermission
 
 
-class WikiPermissionsInline(admin.TabularInline):
-    model = WikiPermissions
+class WikiUserPermissionInline(admin.TabularInline):
+    model = WikiUserPermission
     extra = 2
+    fields = ["user", "can_edit", "can_manage"]
 
 
 class WikiAdmin(admin.ModelAdmin):
-    list_display = ["title", "slug", "perm_read", "perm_edit"]
+    list_display = ["title", "slug", "perm_read", "perm_edit", "perm_manage"]
     prepopulated_fields = {"slug": ("title",)}
     inlines = [
-        WikiPermissionsInline,
+        WikiUserPermissionInline,
     ]
 
 
