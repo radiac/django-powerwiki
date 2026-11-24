@@ -163,11 +163,18 @@ def clean(html: str, wiki: Wiki, page: Page):
 def build_index(wiki: Wiki, path: str, user: AbstractUser) -> str:
     """
     Build an HTML index for the specified page
+
+    An empty path is the root of the wiki.
+
+    Returns an empty string if there are no pages to list.
     """
-    child_depth = path.count("/") + 1
-    pages = Page.objects.filter(
-        wiki=wiki, path__startswith=f"{path}/", depth=child_depth
-    ).order_by("title")
+    if path:
+        child_depth = path.count("/") + 1
+        pages = Page.objects.filter(
+            wiki=wiki, path__startswith=f"{path}/", depth=child_depth
+        ).order_by("title")
+    else:
+        pages = Page.objects.filter(wiki=wiki, depth=0).order_by("title")
     li = [
         f"""
             <li>
@@ -180,6 +187,8 @@ def build_index(wiki: Wiki, path: str, user: AbstractUser) -> str:
         """
         for page in pages
     ]
+    if not li:
+        return ""
     return f'<ul class="powerwiki__index">{"".join(li)}</ul>'
 
 
@@ -231,10 +240,11 @@ def process(html: str, wiki: Wiki, page: Page, user: AbstractUser):
                 replacement.append(soup.new_tag("img", src=f"{SCHEME_ASSET}:{path}"))
             elif scheme == SCHEME_INDEX:
                 index_html = build_index(wiki=wiki, path=path or page.path, user=user)
-                index_ul = BeautifulSoup(
-                    index_html, features=app_settings.HTML_PARSER
-                ).contents[0]
-                replacement.append(index_ul)
+                if index_html:
+                    index_ul = BeautifulSoup(
+                        index_html, features=app_settings.HTML_PARSER
+                    ).contents[0]
+                    replacement.append(index_ul)
             else:
                 link = soup.new_tag("a", href=f"{scheme}:{path}")
                 link.string = label

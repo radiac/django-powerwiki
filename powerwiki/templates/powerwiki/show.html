@@ -16,6 +16,8 @@
 <div class="powerwiki__page">
     {% if page %}
         {% render_wiki page %}
+    {% elif child_index %}
+        {{ child_index|safe }}
     {% else %}
         <p>This page does not exist yet.</p>
         {% if edit_url %}

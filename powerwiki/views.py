@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 
-from . import app_settings, archive, forms, models
+from . import app_settings, archive, forms, html, models
 from .decorators import edit_required, get_wiki, permission_required, read_required
 from .utils import reverse_to_asset, reverse_to_page, title_from_path
 
@@ -45,12 +45,17 @@ def page(request, wiki, wiki_slug, page_path=None):
         page_path = app_settings.FRONT_PATH
 
     # Look up page
+    child_index = None
     try:
         page = models.Page.objects.get(wiki=wiki, path=page_path)
         title = page.full_title()
     except models.Page.DoesNotExist:
         page = None
         title = "New page: %s" % title_from_path(page_path)
+
+        # Missing pages list any pages beneath them
+        index_path = "" if page_path == app_settings.FRONT_PATH else page_path
+        child_index = html.build_index(wiki, index_path, request.user)
 
     if wiki.can_edit(request.user):
         edit_url = reverse_to_page("powerwiki:page-edit", wiki_slug, page_path)
@@ -67,6 +72,7 @@ def page(request, wiki, wiki_slug, page_path=None):
             "title": title,
             "wiki_slug": wiki_slug,
             "breadcrumbs": wiki.gen_breadcrumbs(page_path),
+            "child_index": child_index,
             "edit_url": edit_url,
             "body_class": "powerwiki_show",
         },
