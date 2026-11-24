@@ -12,8 +12,11 @@
 
 {% if search_form %}
   {{ search_form.errors }}
-  {{ search_form.active_wikis }}
-  {{ search_form.archived_wikis }}
+  <details class="powerwiki__wikis_toggle">
+    <summary class="button secondary">Filter</summary>
+    {{ search_form.active_wikis }}
+    {{ search_form.archived_wikis }}
+  </details>
 {% endif %}
 
 <input type="submit" value="Go">

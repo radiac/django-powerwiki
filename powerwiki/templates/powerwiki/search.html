@@ -11,7 +11,7 @@
         <div class="title">
           <a href="{{ page.get_absolute_url }}">{{ page.title }}</a>
         </div>
-        {% include "powerwiki/includes/breadcrumbs.html" with breadcrumbs=page.gen_breadcrumbs %}
+        {% include "powerwiki/includes/breadcrumbs.html" with breadcrumbs=page.gen_breadcrumbs link_last=True %}
 
         {% if page.summary %}
           <div class="summary">

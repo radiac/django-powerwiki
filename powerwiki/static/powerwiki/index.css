@@ -172,12 +172,54 @@ ul.powerwiki__breadcrumbs {
       }
     }
   }
+
+  .powerwiki__search details.powerwiki__wikis_toggle {
+    & summary {
+      display: none;
+    }
+
+    &>div {
+      display: block;
+    }
+
+    &::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
 }
 
 @media (max-width: 800px) {
   .powerwiki__body {
     display: flex;
     flex-direction: column-reverse;
+  }
+
+  .powerwiki__search {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+
+    & input[type="text"] {
+      flex: 1 1 auto;
+    }
+
+    & input[type="submit"] {
+      flex: 0 0 auto;
+    }
+
+    & details {
+      flex: 0 0 auto;
+
+      &[open] {
+        width: 100%;
+        flex: 0 0 auto;
+
+        summary {
+          display: none;
+        }
+      }
+    }
   }
 }
 
