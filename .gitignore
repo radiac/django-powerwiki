@@ -10,8 +10,8 @@ htmlcov
 test_media
 
 # Example
-docker-compose.dev.yml
-example/db.sqlite3
+examples/db.sqlite3
+examples/media/
 
 # Build
 *.egg-info

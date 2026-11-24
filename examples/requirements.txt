@@ -1,0 +1,3 @@
+nanodjango
+django-style
+django-powerwiki

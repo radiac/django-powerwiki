@@ -76,7 +76,6 @@ addopts = "--cov=powerwiki --cov-report=term --cov-report=html"
 testpaths = [
     "tests",
     "powerwiki",
-    "example",
 ]
 pythonpath = ["."]
 DJANGO_SETTINGS_MODULE = "tests.settings"

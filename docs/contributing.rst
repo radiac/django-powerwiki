@@ -26,12 +26,28 @@ The ``dev`` group includes everything needed for testing and building the docs. 
 includes ``psycopg2-binary``, so you can also test against PostgreSQL.
 
 
-Building JavaScript
-===================
+Example project
+===============
 
-Because this is a reusable project, we distribute built frontend resources. To build::
+``examples/example.py`` is a single-file `nanodjango <https://nanodjango.readthedocs.io/>`_
+project for trying out the wiki. With the editable install from above, add its
+requirements and run it from the project root::
 
-    docker-compose -f docker-compose.dev.yml run -e FRONTEND_MODE=build frontend
+    uv pip install nanodjango django-style
+    nanodjango run examples/example.py
+
+
+
+Static assets
+=============
+
+Powerwiki needs no build step: its JavaScript and CSS are plain files under
+``powerwiki/static/powerwiki``.
+
+The one exception is the bundled CodeMirror editor,
+which is built from ``vendor/`` and committed; to rebuild it (requires Docker)::
+
+    make codemirror
 
 
 Testing
@@ -44,11 +60,6 @@ Use ``pytest`` to run the tests in your virtual environment::
   pytest
 
 These will also generate a ``coverage`` HTML report.
-
-If running from within the docker container, you may need to run this using::
-
-  unset DJANGO_CONFIGURATION
-  PYTHONPATH=. pytest tests
 
 
 Roadmap
