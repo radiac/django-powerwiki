@@ -2,13 +2,16 @@
 Powerwiki models
 """
 
+import mimetypes
 import os
 
+from bs4 import BeautifulSoup
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, AnonymousUser
 from django.core.validators import RegexValidator
 from django.db import models
+from django.urls import Resolver404, resolve
 from django.utils.html import mark_safe
 
 from . import app_settings, constants, utils
@@ -341,6 +344,7 @@ class Page(models.Model):
     def save(self, *args, **kwargs):
         self.depth = self.path.count("/")
         super().save(*args, **kwargs)
+        self.update_cache()
 
     def get_absolute_url(self):
         return utils.reverse_to_page("powerwiki:page", self.wiki.slug, self.path)
@@ -401,6 +405,28 @@ class Page(models.Model):
         html = engine.render(self.content, user=user)
         return mark_safe(html)
 
+    def update_cache(self):
+        """
+        Update data cached from the rendered page
+        """
+        # Asset links resolve the same for everyone, so render as anonymous
+        html = str(self.render_content(AnonymousUser()))
+        soup = BeautifulSoup(html, features=app_settings.HTML_PARSER)
+
+        names = set()
+        for tag in soup.find_all(class_=f"powerwiki__{constants.SCHEME_ASSET}"):
+            if tag.has_attr("data-missing"):
+                continue
+            try:
+                match = resolve(tag.get("data-edit", ""))
+            except Resolver404:
+                continue
+            wiki_slug = match.kwargs.get("wiki_slug", app_settings.SINGLE_SLUG)
+            if wiki_slug == self.wiki.slug and "asset_name" in match.kwargs:
+                names.add(match.kwargs["asset_name"])
+
+        self.assets.set(Asset.objects.filter(wiki=self.wiki, name__in=names))
+
 
 def asset_upload_to(asset, filename):
     return os.path.join("powerwiki", asset.wiki.slug, filename)
@@ -414,6 +440,17 @@ class Asset(models.Model):
     wiki = models.ForeignKey(Wiki, related_name="assets", on_delete=models.CASCADE)
     name = models.SlugField(help_text="Internal name for the asset")
     file = models.FileField(upload_to=asset_upload_to)
+    pages = models.ManyToManyField(
+        "Page",
+        related_name="assets",
+        blank=True,
+        help_text="Pages that reference this asset",
+    )
+
+    @property
+    def is_image(self) -> bool:
+        mimetype, _ = mimetypes.guess_type(self.file.name)
+        return bool(mimetype and mimetype.startswith("image/"))
 
     def get_absolute_url(self):
         """

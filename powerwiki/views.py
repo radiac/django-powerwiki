@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db.models import Prefetch
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -142,7 +143,10 @@ def wiki_assets(request, wiki, wiki_slug):
     Show a paginated list of all assets in the wiki
     """
     assets_url = reverse_to_page("powerwiki:wiki-assets", wiki_slug)
-    paginator = Paginator(wiki.assets.order_by("name"), 25)
+    assets = wiki.assets.prefetch_related(
+        Prefetch("pages", queryset=models.Page.objects.select_related("wiki"))
+    )
+    paginator = Paginator(assets.order_by("name"), 25)
     page_obj = paginator.get_page(request.GET.get("page", 1))
 
     return render(
@@ -351,10 +355,26 @@ def asset(request, wiki, wiki_slug, asset_name):
             reverse_to_asset("powerwiki:asset", wiki_slug, asset_name.lower())
         )
 
-    # Get asset
     asset = get_object_or_404(wiki.assets, name=asset_name)
 
-    return redirect(asset.get_media_url())
+    return render(
+        request,
+        "powerwiki/asset_details.html",
+        {
+            "asset": asset,
+            "pages": asset.pages.select_related("wiki"),
+            "title": f"Asset: {asset_name}",
+            "wiki": wiki,
+            "wiki_slug": wiki_slug,
+            "breadcrumbs": (
+                wiki.gen_breadcrumbs(app_settings.FRONT_PATH)
+                + [{"title": asset_name, "class": "", "url": asset.get_absolute_url()}]
+            ),
+            "edit_url": asset.get_edit_url() if wiki.can_edit(request.user) else None,
+            **get_wiki_context(wiki, request.user),
+            "body_class": "powerwiki_asset",
+        },
+    )
 
 
 @get_wiki

@@ -1,13 +1,28 @@
-{% extends "powerwiki/show.html" %}
+{% extends "powerwiki/base_wiki.html" %}
 
 {% block wiki_content %}
 <div class="powerwiki__asset">
-    <img src="{{ asset.image.url }}">
+  <p><a href="{{ asset.get_media_url }}">{{ asset.name }}</a></p>
 
-    {% if edit_url %}
+  {% if asset.is_image %}
+    <img src="{{ asset.get_media_url }}" alt="{{ asset.name }}" class="powerwiki__asset__preview">
+  {% endif %}
+
+  {% if edit_url %}
     <ul>
-    <li><a href="{{ edit_url }}">{{ edit_label }}</a></li>
+      <li><a href="{{ edit_url }}">Edit asset</a></li>
     </ul>
-    {% endif %}
+  {% endif %}
+
+  <h2>Used on</h2>
+  {% if pages %}
+    <ul>
+      {% for page in pages %}
+        <li><a href="{{ page.get_absolute_url }}">{{ page.title }}</a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Not used on any pages.</p>
+  {% endif %}
 </div>
 {% endblock %}

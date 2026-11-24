@@ -64,16 +64,16 @@ urlpatterns = [
         name="search",
     ),
     re_path(
-        rf"^{url_prefix}_asset/(?P<asset_name>{ASSET_NAME_PATTERN})/$",
-        views.asset,
-        url_dict,
-        name="asset",
-    ),
-    re_path(
         rf"^{url_prefix}_asset/(?P<asset_name>{ASSET_NAME_PATTERN})/_edit/$",
         views.asset_edit,
         url_dict,
         name="asset-edit",
+    ),
+    re_path(
+        rf"^{url_prefix}_asset/(?P<asset_name>{ASSET_NAME_PATTERN})/$",
+        views.asset,
+        url_dict,
+        name="asset",
     ),
     re_path(rf"^{url_prefix}$", views.page, url_dict, name="page"),
 ]

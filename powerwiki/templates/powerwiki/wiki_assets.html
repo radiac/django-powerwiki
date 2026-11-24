@@ -8,6 +8,17 @@
         <a href="{{ asset.get_absolute_url }}">{{ asset.name }}</a>
         <a href="{{ asset.get_media_url }}" class="powerwiki__asset_item__download" title="Download" aria-label="Download {{ asset.name }}">&darr;</a>
       </div>
+      {% with pages=asset.pages.all %}
+        {% if pages %}
+          <ul class="powerwiki__asset_item__pages">
+            {% for page in pages %}
+              <li><a href="{{ page.get_absolute_url }}">{{ page.title }}</a></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="powerwiki__asset_item__no_pages">Not used on any pages</p>
+        {% endif %}
+      {% endwith %}
     </div>
   {% empty %}
     <p>No assets in this wiki.</p>

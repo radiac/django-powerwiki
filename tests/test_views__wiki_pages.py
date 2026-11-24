@@ -145,6 +145,33 @@ def test_assets__constant_queries(client, wiki, django_assert_max_num_queries):
         client.get(assets_url(wiki))
 
 
+def test_assets__shows_pages_using_each_asset(client, wiki):
+    make_asset(wiki, "used")
+    make_asset(wiki, "unused")
+    baker.make(
+        Page, wiki=wiki, path="p", title="Using Page", content="![x](asset:used)"
+    )
+    html = client.get(assets_url(wiki)).content.decode()
+    assert "Using Page" in html
+    assert "Not used on any pages" in html
+
+
+def test_assets__with_usage__constant_queries(
+    client, wiki, django_assert_max_num_queries
+):
+    for i in range(10):
+        make_asset(wiki, f"asset-{i}")
+        baker.make(
+            Page,
+            wiki=wiki,
+            path=f"p{i}",
+            title=f"P{i}",
+            content=f"![x](asset:asset-{i})",
+        )
+    with django_assert_max_num_queries(8):
+        client.get(assets_url(wiki))
+
+
 #
 # Sidebar links
 #

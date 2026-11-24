@@ -343,7 +343,9 @@ def process(html: str, wiki: Wiki, page: Page, user: AbstractUser):
         fake_wiki = Wiki(slug=wiki_slug)
 
         # Lookup pages for this wiki
-        assets = Asset.objects.filter(wiki__slug=wiki_slug, name__in=paths.keys())
+        assets = Asset.objects.filter(
+            wiki__slug=wiki_slug, name__in=paths.keys()
+        ).select_related("wiki")
         name_to_asset = {asset.name: asset for asset in assets}
 
         # Loop over paths
