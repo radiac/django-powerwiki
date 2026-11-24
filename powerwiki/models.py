@@ -200,9 +200,18 @@ class PageQuerySet(models.QuerySet):
     def search(self, query: str):
         # Plain field search
         if "django.contrib.postgres" not in settings.INSTALLED_APPS:
-            return self.filter(
-                models.Q(title__icontains=query) | models.Q(content__icontains=query)
-            )
+            terms = [t for t in query.split() if t]
+            if not terms:
+                return []
+            # Each term must appear in title or content (AND across terms, OR across
+            # fields)
+            q = models.Q()
+            for term in terms:
+                q &= models.Q(title__icontains=term) | models.Q(content__icontains=term)
+            results = list(self.filter(q))
+            for page in results:
+                page.summary = page.get_search_summary(terms)
+            return results
 
         # Postgres full text search
         search_vector = SearchVector("title", weight="A") + SearchVector(
@@ -293,6 +302,47 @@ class Page(models.Model):
 
     def gen_breadcrumbs(self):
         return self.wiki.gen_breadcrumbs(self.path)
+
+    def get_search_summary(self, terms: list[str]) -> str:
+        """
+        Build a summary for a search - a snippet of the content around the first match
+
+        Used by non-postgres search
+        """
+        content = self.content
+        lower_content = content.lower()
+        # Find the earliest match of any term
+        pos = -1
+        matched_term = ""
+        for term in terms:
+            p = lower_content.find(term.lower())
+            if p != -1 and (pos == -1 or p < pos):
+                pos = p
+                matched_term = term
+
+        if pos == -1:
+            snippet = content[:200].strip()
+            return snippet + ("..." if len(content) > 200 else "")
+
+        start = max(0, pos - 100)
+        end = min(len(content), pos + len(matched_term) + 100)
+        snippet = content[start:end].strip()
+        if start > 0:
+            snippet = "..." + snippet
+        if end < len(content):
+            snippet = snippet + "..."
+
+        lower_snippet = snippet.lower()
+        match_pos = lower_snippet.find(matched_term.lower())
+        if match_pos != -1:
+            snippet = (
+                snippet[:match_pos]
+                + HEADLINE_START
+                + snippet[match_pos : match_pos + len(matched_term)]
+                + HEADLINE_STOP
+                + snippet[match_pos + len(matched_term) :]
+            )
+        return snippet
 
     def render_content(self, user: AbstractUser):
         engine_class = get_engine(self.markup_engine)
