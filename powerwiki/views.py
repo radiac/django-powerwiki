@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -19,6 +20,8 @@ def get_wiki_context(wiki, user):
     Template context shared by views which extend ``base_wiki.html``
     """
     return {
+        "pages_url": reverse_to_page("powerwiki:wiki-pages", wiki.slug),
+        "assets_url": reverse_to_page("powerwiki:wiki-assets", wiki.slug),
         "settings_url": (
             reverse_to_page("powerwiki:wiki-settings", wiki.slug)
             if wiki.can_manage(user)
@@ -103,6 +106,60 @@ def page(request, wiki, wiki_slug, page_path=None):
             "body_class": "powerwiki_show",
         },
         status=404 if not page else None,
+    )
+
+
+@get_wiki
+@read_required
+def wiki_pages(request, wiki, wiki_slug):
+    """
+    Show a nested tree of all pages in the wiki
+    """
+    pages_url = reverse_to_page("powerwiki:wiki-pages", wiki_slug)
+
+    return render(
+        request,
+        "powerwiki/wiki_pages.html",
+        {
+            "title": "All Pages",
+            "wiki": wiki,
+            "wiki_slug": wiki_slug,
+            "breadcrumbs": (
+                wiki.gen_breadcrumbs(app_settings.FRONT_PATH)
+                + [{"title": "All Pages", "class": "", "url": pages_url}]
+            ),
+            "page_tree": wiki.page_tree(),
+            "body_class": "powerwiki_pages",
+            **get_wiki_context(wiki, request.user),
+        },
+    )
+
+
+@get_wiki
+@read_required
+def wiki_assets(request, wiki, wiki_slug):
+    """
+    Show a paginated list of all assets in the wiki
+    """
+    assets_url = reverse_to_page("powerwiki:wiki-assets", wiki_slug)
+    paginator = Paginator(wiki.assets.order_by("name"), 25)
+    page_obj = paginator.get_page(request.GET.get("page", 1))
+
+    return render(
+        request,
+        "powerwiki/wiki_assets.html",
+        {
+            "title": "All Assets",
+            "wiki": wiki,
+            "wiki_slug": wiki_slug,
+            "breadcrumbs": (
+                wiki.gen_breadcrumbs(app_settings.FRONT_PATH)
+                + [{"title": "All Assets", "class": "", "url": assets_url}]
+            ),
+            "page_obj": page_obj,
+            "body_class": "powerwiki_assets",
+            **get_wiki_context(wiki, request.user),
+        },
     )
 
 

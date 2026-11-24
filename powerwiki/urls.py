@@ -40,6 +40,18 @@ urlpatterns = [
         name="import",
     ),
     re_path(
+        rf"^{url_prefix}_pages/$",
+        views.wiki_pages,
+        url_dict,
+        name="wiki-pages",
+    ),
+    re_path(
+        rf"^{url_prefix}_assets/$",
+        views.wiki_assets,
+        url_dict,
+        name="wiki-assets",
+    ),
+    re_path(
         rf"^{url_prefix}_settings/$",
         views.wiki_settings,
         url_dict,

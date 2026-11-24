@@ -1,0 +1,10 @@
+<ul>
+  {% for node in nodes %}
+    <li>
+      <a href="{{ node.url }}"{% if not node.exists %} data-missing="True"{% endif %}>{{ node.title }}</a>
+      {% if node.children %}
+        {% include "powerwiki/includes/page_tree.html" with nodes=node.children only %}
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>

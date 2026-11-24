@@ -1,0 +1,7 @@
+{% extends "powerwiki/base_wiki.html" %}
+
+{% block wiki_content %}
+<div class="powerwiki__pages">
+  {% include "powerwiki/includes/page_tree.html" with nodes=page_tree %}
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "powerwiki/base_wiki.html" %}
+
+{% block wiki_content %}
+<div class="powerwiki__asset_list">
+  {% for asset in page_obj %}
+    <div class="powerwiki__asset_item">
+      <div class="powerwiki__asset_item__name">
+        <a href="{{ asset.get_absolute_url }}">{{ asset.name }}</a>
+        <a href="{{ asset.get_media_url }}" class="powerwiki__asset_item__download" title="Download" aria-label="Download {{ asset.name }}">&darr;</a>
+      </div>
+    </div>
+  {% empty %}
+    <p>No assets in this wiki.</p>
+  {% endfor %}
+
+  {% if page_obj.has_other_pages %}
+    <div class="powerwiki__pagination">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}">&laquo; Previous</a>
+      {% endif %}
+      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}">Next &raquo;</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -402,6 +402,19 @@ body.powerwiki_search .powerwiki__content ul {
 }
 
 
+/* Wiki pages page */
+
+body.powerwiki_pages .powerwiki__content,
+body.powerwiki_assets .powerwiki__content {
+  padding: 0.5rem 1rem;
+
+  & .powerwiki__pages a[data-missing=True] {
+    color: var(--powerwiki-error);
+    text-decoration-style: dashed;
+  }
+}
+
+
 /* Wiki settings / create pages */
 
 body.powerwiki_settings .powerwiki__content,

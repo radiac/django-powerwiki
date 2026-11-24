@@ -155,6 +155,43 @@ class Wiki(models.Model):
         user_perm = self.get_user_permission(user)
         return user_perm is not None and user_perm.can_manage
 
+    def page_tree(self):
+        """
+        Return all pages in this wiki as a nested tree
+
+        Each node is a dict of title, url, exists and children. Parents which don't
+        exist as pages are included as nodes with exists=False.
+        """
+        all_pages = {page.path: page for page in self.pages.order_by("path")}
+
+        # Collect all paths including any missing ancestors
+        all_paths = set(all_pages)
+        for path in list(all_paths):
+            parts = path.split("/")
+            for i in range(1, len(parts)):
+                all_paths.add("/".join(parts[:i]))
+
+        nodes = {}
+        for path in sorted(all_paths):
+            page = all_pages.get(path)
+            nodes[path] = {
+                "title": page.title if page else utils.title_from_path(path),
+                "url": utils.reverse_to_page("powerwiki:page", self.slug, path),
+                "exists": page is not None,
+                "children": [],
+            }
+
+        # Wire up children
+        roots = []
+        for path, node in nodes.items():
+            parent_path, _, _ = path.rpartition("/")
+            if parent_path:
+                nodes[parent_path]["children"].append(node)
+            else:
+                roots.append(node)
+
+        return roots
+
     def gen_breadcrumbs(self, page_path=None):
         """
         Given a wiki and page path, build breadcrumbs
