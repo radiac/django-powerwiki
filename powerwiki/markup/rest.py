@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.utils.html import escape
 
 from docutils import nodes, utils
 from docutils.core import publish_parts
@@ -55,11 +56,16 @@ class RestructuredText(MarkupEngine):
         # Prepare docutils for custom roles
         with TmpRole("wiki", role_link_wiki), TmpRole("asset", role_link_asset):
             # Convert to HTML
-            # TODO: capture exceptions
-            parts = publish_parts(
-                source=raw,
-                writer_name="html",
-                settings_overrides=self.docutils_settings,
-            )
-        html = parts["fragment"]
-        return html
+            try:
+                parts = publish_parts(
+                    source=raw,
+                    writer_name="html",
+                    settings_overrides=self.docutils_settings,
+                )
+            except Exception as e:
+                return (
+                    '<div class="powerwiki-render-error">'
+                    f"RST render error: {escape(str(e))}"
+                    "</div>"
+                )
+        return parts["fragment"]
