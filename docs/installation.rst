@@ -119,7 +119,7 @@ Configuration
 
     Default::
 
-        POWERWIKI_MARKUP_ENGINE_DEFAULT = "powerwiki.markup.rest.RestructuredText"
+        POWERWIKI_MARKUP_ENGINE_DEFAULT = "powerwiki.markup.md.Markdown"
 
 
 ``POWERWIKI_HTML_PARSER``

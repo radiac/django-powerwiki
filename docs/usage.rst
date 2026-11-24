@@ -26,7 +26,7 @@ Syntax
 
 Powerwiki supports markup engines for writing in different source languages. You can add
 your own engine too if there's another language you would like to support. Set the
-default language with the ``POWERWIKI_MARKUP_ENGINE`` setting, and override it by wiki
+default language with the ``POWERWIKI_MARKUP_ENGINE_DEFAULT`` setting, and override it by wiki
 and page.
 
 

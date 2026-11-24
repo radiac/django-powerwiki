@@ -45,7 +45,7 @@ class PowerwikiSettings(AppSettings):
     ]
 
     # Default markup engine
-    MARKUP_ENGINE_DEFAULT = "powerwiki.markup.rest.RestructuredText"
+    MARKUP_ENGINE_DEFAULT = "powerwiki.markup.md.Markdown"
 
     # HTML parser for BeautifulSoup
     HTML_PARSER = "html.parser"
