@@ -11,7 +11,7 @@ from urllib.parse import urljoin, urlparse
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.template.defaultfilters import slugify
-from django.urls import reverse
+from django.urls import Resolver404, resolve, reverse
 
 from bs4 import BeautifulSoup
 
@@ -370,3 +370,21 @@ def process(html: str, wiki: Wiki, page: Page, user: AbstractUser):
         text.replace_with(beautified)
 
     return str(soup)
+
+
+def find_resolved(soup, scheme, name_kwarg):
+    """
+    Find all resolved wiki links
+
+    Returns a set of (wiki_slug, name)
+    """
+    found = set()
+    for tag in soup.find_all(class_=f"powerwiki__{scheme}"):
+        try:
+            match = resolve(tag.get("data-edit", ""))
+        except Resolver404:
+            continue
+        if name_kwarg in match.kwargs:
+            wiki_slug = match.kwargs.get("wiki_slug", app_settings.SINGLE_SLUG)
+            found.add((wiki_slug, match.kwargs[name_kwarg]))
+    return found

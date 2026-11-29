@@ -16,6 +16,16 @@
 <div class="powerwiki__page">
     {% if page %}
         {% render_wiki page %}
+        {% if backlinks %}
+        <details class="powerwiki__backlinks">
+            <summary>{{ backlinks|length }} page{{ backlinks|length|pluralize }} link{{ backlinks|length|pluralize:"s," }} here</summary>
+            <ul>
+                {% for backlink in backlinks %}
+                <li><a href="{{ backlink.get_absolute_url }}">{% if backlink.wiki_id != page.wiki_id %}{{ backlink.wiki.title }}: {% endif %}{{ backlink.title }}</a></li>
+                {% endfor %}
+            </ul>
+        </details>
+        {% endif %}
     {% elif child_index %}
         {{ child_index|safe }}
     {% else %}

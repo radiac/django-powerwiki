@@ -54,3 +54,12 @@ def test_wiki_update__page_option__limits_to_page(stale, wiki):
     baker.make(Page, wiki=wiki, path="other", content="x")
     assert "1 page(s)" in run("--wiki", "slug", "--page", "page")
     assert list(asset.pages.all()) == [page]
+
+
+def test_wiki_update__rebuilds_page_links(wiki):
+    page = baker.make(Page, wiki=wiki, path="page", content="[x](wiki:late)")
+    late = baker.make(Page, wiki=wiki, path="late", content="Created after")
+    page.links.clear()
+    assert list(page.links.all()) == []
+    run()
+    assert list(page.links.all()) == [late]

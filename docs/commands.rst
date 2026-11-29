@@ -7,7 +7,8 @@ Management Commands
 wiki_update
 ===========
 
-Powerwiki tracks which assets are used by each page.
+Powerwiki tracks which assets are used by each page, and which pages link to each
+other.
 
 This is done automatically when a page is saved, but
 there are probably some edge cases where it can get out of date.

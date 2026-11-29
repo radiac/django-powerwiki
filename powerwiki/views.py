@@ -92,12 +92,22 @@ def page(request, wiki, wiki_slug, page_path=None):
     else:
         edit_url = None
 
+    # Pages which link here, if they're in a wiki the user can read
+    backlinks = []
+    if page:
+        backlinks = (
+            page.backlinks.filter(wiki__in=models.Wiki.objects.can_read(request.user))
+            .select_related("wiki")
+            .order_by("wiki__title", "path")
+        )
+
     # Prepare page content
     return render(
         request,
         "powerwiki/show.html",
         {
             "page": page,
+            "backlinks": backlinks,
             "title": title,
             "wiki_slug": wiki_slug,
             "breadcrumbs": wiki.gen_breadcrumbs(page_path),

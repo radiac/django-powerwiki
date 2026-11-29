@@ -2,6 +2,7 @@
 Powerwiki models
 """
 
+import json
 import mimetypes
 import os
 
@@ -11,7 +12,6 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractUser, AnonymousUser
 from django.core.validators import RegexValidator
 from django.db import models
-from django.urls import Resolver404, resolve
 from django.utils.html import mark_safe
 
 from . import app_settings, constants, utils
@@ -332,6 +332,17 @@ class Page(models.Model):
         choices=engine_field_choices(),
     )
 
+    # Links from this `content` to other wiki pages
+    links = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        related_name="backlinks",
+        blank=True,
+    )
+
+    # Track `links` whether the pages exist or not
+    refs = models.JSONField(default=list, blank=True, editable=False)
+
     objects = PageQuerySet.as_manager()
 
     class Meta:
@@ -343,8 +354,16 @@ class Page(models.Model):
 
     def save(self, *args, **kwargs):
         self.depth = self.path.count("/")
+        created = self._state.adding
         super().save(*args, **kwargs)
         self.update_cache()
+        if created:
+            # Check for any links that linked to this page before it was created
+            ref = f"{self.wiki.slug}:{self.path}"
+            match = models.Q(refs__icontains=json.dumps(ref)) | models.Q(
+                refs__icontains=json.dumps(ref, ensure_ascii=False)
+            )
+            self.backlinks.add(*Page.objects.filter(match).exclude(pk=self.pk))
 
     def get_absolute_url(self):
         return utils.reverse_to_page("powerwiki:page", self.wiki.slug, self.path)
@@ -409,23 +428,32 @@ class Page(models.Model):
         """
         Update data cached from the rendered page
         """
-        # Asset links resolve the same for everyone, so render as anonymous
+        from .html import find_resolved
+
         html = str(self.render_content(AnonymousUser()))
         soup = BeautifulSoup(html, features=app_settings.HTML_PARSER)
 
-        names = set()
-        for tag in soup.find_all(class_=f"powerwiki__{constants.SCHEME_ASSET}"):
-            if tag.has_attr("data-missing"):
-                continue
-            try:
-                match = resolve(tag.get("data-edit", ""))
-            except Resolver404:
-                continue
-            wiki_slug = match.kwargs.get("wiki_slug", app_settings.SINGLE_SLUG)
-            if wiki_slug == self.wiki.slug and "asset_name" in match.kwargs:
-                names.add(match.kwargs["asset_name"])
+        # Find assets
+        assets = {
+            name
+            for wiki_slug, name in find_resolved(
+                soup, constants.SCHEME_ASSET, "asset_name"
+            )
+            if wiki_slug == self.wiki.slug
+        }
+        self.assets.set(Asset.objects.filter(wiki=self.wiki, name__in=assets))
 
-        self.assets.set(Asset.objects.filter(wiki=self.wiki, name__in=names))
+        # Find links to wiki pages whether they exist or not
+        pages = find_resolved(soup, constants.SCHEME_WIKI, "page_path")
+        pages.discard((self.wiki.slug, self.path))
+        self.refs = sorted(f"{wiki_slug}:{path}" for wiki_slug, path in pages)
+        Page.objects.filter(pk=self.pk).update(refs=self.refs)
+
+        # Link to the ones which exist
+        match_pages = models.Q(pk__in=[])
+        for wiki_slug, path in pages:
+            match_pages |= models.Q(wiki__slug=wiki_slug, path=path)
+        self.links.set(Page.objects.filter(match_pages))
 
 
 def asset_upload_to(asset, filename):
