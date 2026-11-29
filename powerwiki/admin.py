@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Asset, Page, Wiki, WikiUserPermission
+from .models import ApiKey, Asset, Page, Wiki, WikiApiPermission, WikiUserPermission
 
 
 class WikiUserPermissionInline(admin.TabularInline):
@@ -35,3 +35,18 @@ class AssetAdmin(admin.ModelAdmin):
 
 
 admin.site.register(Asset, AssetAdmin)
+
+
+class WikiApiPermissionInline(admin.TabularInline):
+    model = WikiApiPermission
+    extra = 1
+    fields = ["wiki", "can_write"]
+
+
+@admin.register(ApiKey)
+class ApiKeyAdmin(admin.ModelAdmin):
+    list_display = ["user", "name", "can_write", "created_at", "last_used_at"]
+    list_filter = ["can_write"]
+    readonly_fields = ["key_hash", "created_at", "last_used_at"]
+    search_fields = ["user__username", "name"]
+    inlines = [WikiApiPermissionInline]

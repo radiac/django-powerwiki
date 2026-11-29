@@ -388,3 +388,15 @@ def find_resolved(soup, scheme, name_kwarg):
             wiki_slug = match.kwargs.get("wiki_slug", app_settings.SINGLE_SLUG)
             found.add((wiki_slug, match.kwargs[name_kwarg]))
     return found
+
+
+def make_absolute(html: str, base_url: str) -> str:
+    """
+    Make the links and media in rendered html absolute, so it works outside the site
+    """
+    soup = BeautifulSoup(html, features=app_settings.HTML_PARSER)
+    for attr in ("href", "src"):
+        for tag in soup.find_all(attrs={attr: True}):
+            if not tag[attr].startswith("#"):
+                tag[attr] = urljoin(base_url, tag[attr])
+    return str(soup)

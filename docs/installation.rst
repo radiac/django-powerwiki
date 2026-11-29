@@ -69,6 +69,18 @@ Configuration
         POWERWIKI_SINGLE_SLUG = "default"
 
 
+``POWERWIKI_API``
+    If ``True``, enable the :doc:`REST API <api>` and the page where users create and
+    manage their API keys.
+
+    If ``False`` both URLs return ``404``, no API keys can be used, and
+    the links to the keys page are hidden.
+
+    Default::
+
+        POWERWIKI_API = True
+
+
 ``POWERWIKI_PERM_INDEX``
     Permission for who can see the wiki index page in multiple wiki mode.
 

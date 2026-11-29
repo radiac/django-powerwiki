@@ -11,5 +11,6 @@ Contents
     installation
     usage
     commands
+    api
     changelog
     contributing

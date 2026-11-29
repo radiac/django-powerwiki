@@ -1,0 +1,126 @@
+{% extends "powerwiki/base.html" %}
+{% load static %}
+
+{% block css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static "fancy_formset/formset.min.css" %}">
+{% endblock %}
+
+{% block js %}
+    {{ block.super }}
+    <script src="{% static "fancy_formset/formset.js" %}"></script>
+    <script>{{ create_formset.fancy_init }}</script>
+{% endblock %}
+
+{% block wiki_content %}
+  <table class="powerwiki__notice">
+    <tr><th>API root</th><td class="powerwiki__copyable"><code>{{ api_root }}</code></td></tr>
+  </table>
+
+  {% if new_key %}
+    <div class="powerwiki__alert">
+      <strong>Your new API key - copy it now, it will not be shown again:</strong>
+      <pre class="powerwiki__copyable"><code>{{ new_key }}</code></pre>
+    </div>
+  {% endif %}
+
+  {% if api_keys %}
+    <table class="powerwiki__key-list">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Access</th>
+          <th>Created</th>
+          <th>Last used</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for key in api_keys %}
+          <tr>
+            <td>{{ key.name }}</td>
+            <td>
+              {% with restrictions=key.wiki_permissions.all %}
+                {% if restrictions %}
+                  {% for restriction in restrictions %}
+                    {{ restriction.wiki.title }} ({% if restriction.can_write %}read and write{% else %}read only{% endif %}){% if not forloop.last %}, {% endif %}
+                  {% endfor %}
+                {% elif key.can_write %}
+                  All wikis (read and write)
+                {% else %}
+                  All wikis (read only)
+                {% endif %}
+              {% endwith %}
+            </td>
+            <td>{{ key.created_at|date:"Y-m-d" }}</td>
+            <td>{% if key.last_used_at %}{{ key.last_used_at|date:"Y-m-d" }}{% else %}Never{% endif %}</td>
+            <td>
+              <form method="post" onsubmit="return confirm('Delete this API key?')">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="key_id" value="{{ key.pk }}">
+                <button type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No API keys yet.</p>
+  {% endif %}
+
+  <h2>Create new key</h2>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+
+    <p>
+      <label for="{{ form.name.id_for_label }}">{{ form.name.label }}:</label>
+      {{ form.name }}
+      {{ form.name.errors }}
+    </p>
+
+    <div class="powerwiki__access-mode">
+      {{ form.access_mode.errors }}
+
+      {% for radio in form.access_mode %}
+        {% if forloop.first %}
+          <div>
+            {{ radio }}
+
+            <div>
+              <p>
+                {{ form.can_write }}
+                <label for="{{ form.can_write.id_for_label }}">{{ form.can_write.label }}</label>
+                {{ form.can_write.errors }}
+              </p>
+            </div>
+          </div>
+
+        {% else %}
+          <div>
+            {{ radio }}
+
+            <div>
+              <div data-formset="{{ create_formset.prefix }}">
+                {{ create_formset.management_form }}
+                {{ create_formset.non_form_errors }}
+                <fieldset style="display: none">
+                  {{ create_formset.empty_form.as_p }}
+                </fieldset>
+                {% for perm_form in create_formset %}
+                <fieldset>
+                  {{ perm_form.as_p }}
+                </fieldset>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <button type="submit">Create key</button>
+  </form>
+{% endblock %}

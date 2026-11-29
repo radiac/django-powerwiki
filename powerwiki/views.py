@@ -1,7 +1,9 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Prefetch
-from django.http import HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -16,11 +18,21 @@ from .decorators import (
 from .utils import reverse_to_asset, reverse_to_page, title_from_path
 
 
+def get_api_keys_url(user):
+    """
+    URL for the user to manage their API keys, if they can
+    """
+    if app_settings.API and user.is_authenticated:
+        return reverse("powerwiki:api-keys")
+    return None
+
+
 def get_wiki_context(wiki, user):
     """
     Template context shared by views which extend ``base_wiki.html``
     """
     return {
+        "api_keys_url": get_api_keys_url(user),
         "pages_url": reverse_to_page("powerwiki:wiki-pages", wiki.slug),
         "assets_url": reverse_to_page("powerwiki:wiki-assets", wiki.slug),
         "settings_url": (
@@ -48,6 +60,7 @@ def index(request):
             "archived_wikis": available_wikis.archived(),
             "body_class": "powerwiki_index",
             "search_form": forms.SearchForm(available_wikis=available_wikis),
+            "api_keys_url": get_api_keys_url(request.user),
             "create_wiki_url": (
                 reverse("powerwiki:wiki-add")
                 if utils.has_permission(request.user, constants.PERM_STAFF)
@@ -515,5 +528,81 @@ def wiki_settings(request, wiki, wiki_slug):
             "formset": formset,
             "body_class": "powerwiki_settings",
             **get_wiki_context(wiki, request.user),
+        },
+    )
+
+
+@login_required
+def api_keys(request):
+    """
+    Manage the user's own API keys
+    """
+    if not app_settings.API:
+        raise Http404
+    new_key = request.session.pop("powerwiki_new_key", None)
+    form = forms.ApiKeyForm()
+    formset = forms.wiki_api_permission_formset_factory(
+        request.user, instance=models.ApiKey(user=request.user)
+    )
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "delete":
+            key_id = request.POST.get("key_id", "")
+            if key_id.isdigit():
+                request.user.powerwiki_api_keys.filter(pk=key_id).delete()
+                messages.success(request, "API key deleted.")
+            return redirect("powerwiki:api-keys")
+
+        if action == "create":
+            form = forms.ApiKeyForm(request.POST)
+            formset = forms.wiki_api_permission_formset_factory(
+                request.user,
+                data=request.POST,
+                instance=models.ApiKey(user=request.user),
+            )
+            if form.is_valid():
+                specific = (
+                    form.cleaned_data["access_mode"] == forms.ApiKeyForm.ACCESS_SPECIFIC
+                )
+                if not specific or formset.is_valid():
+                    raw_key, key_hash = models.ApiKey.generate()
+                    with transaction.atomic():
+                        api_key = models.ApiKey.objects.create(
+                            user=request.user,
+                            name=form.cleaned_data["name"],
+                            key_hash=key_hash,
+                            # Specific wikis set their own write access
+                            can_write=form.cleaned_data["can_write"] and not specific,
+                        )
+                        if specific:
+                            formset.instance = api_key
+                            formset.save()
+                    request.session["powerwiki_new_key"] = raw_key
+                    messages.success(
+                        request,
+                        "API key created. Copy it now - it will not be shown again.",
+                    )
+                    return redirect("powerwiki:api-keys")
+
+    return render(
+        request,
+        "powerwiki/api_keys.html",
+        {
+            "title": "API Keys",
+            "api_keys": request.user.powerwiki_api_keys.prefetch_related(
+                Prefetch(
+                    "wiki_permissions",
+                    queryset=models.WikiApiPermission.objects.select_related("wiki"),
+                )
+            ),
+            "form": form,
+            "create_formset": formset,
+            "new_key": new_key,
+            "body_class": "powerwiki_api_keys",
+            "api_root": request.build_absolute_uri(
+                reverse("powerwiki:api-wikis").removesuffix("wikis/")
+            ),
         },
     )

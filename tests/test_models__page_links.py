@@ -201,3 +201,14 @@ def test_page_save__query_count_independent_of_link_count(wiki):
         return len(ctx)
 
     assert save_page_linking_to(10, "many") == save_page_linking_to(1, "one")
+
+
+def test_page_as_ref__describes_the_page(wiki):
+    page = baker.make(Page, wiki=wiki, path="a/b", title="Title")
+    assert page.as_ref() == {
+        "id": page.pk,
+        "wiki_slug": "slug",
+        "wiki_title": wiki.title,
+        "path": "a/b",
+        "title": "Title",
+    }

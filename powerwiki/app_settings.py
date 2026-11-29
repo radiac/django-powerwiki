@@ -14,6 +14,9 @@ class PowerwikiSettings(AppSettings):
     def SINGLE_SLUG(self, value):
         return (value or "default").lower()
 
+    # If True, enable the REST API and the pages where users manage their API keys
+    API = True
+
     # Permissions for who can see the wiki index (list of wikis)
     # Users will only see those wikis which they have access to
     PERM_INDEX = constants.PERM_PUBLIC

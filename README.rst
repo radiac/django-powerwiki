@@ -24,6 +24,7 @@ Features
 * Syntax highlighting using CodeMirror
 * Flexible responsive layout
 * In-document navigation, full text search, assets support and more
+* REST API, with API keys which can be limited to specific wikis
 
 See `Upgrading <docs/upgrading.rst>`_ for changelog and upgrade instructions
 

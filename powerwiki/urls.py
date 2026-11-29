@@ -1,4 +1,4 @@
-from django.urls import path, re_path
+from django.urls import include, path, re_path
 
 from . import app_settings, views
 from .constants import ASSET_NAME_PATTERN, PAGE_PATH_PATTERN, WIKI_SLUG_PATTERN
@@ -20,6 +20,8 @@ else:
 
 
 urlpatterns = [
+    path("_api-keys/", views.api_keys, name="api-keys"),
+    path("_api/1/", include("powerwiki.api.urls")),
     path("_search/", views.search_all, name="search"),
     re_path(
         rf"^{url_prefix}(?P<page_path>{PAGE_PATH_PATTERN})/_edit/$",

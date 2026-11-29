@@ -2,9 +2,13 @@
 Powerwiki models
 """
 
+from __future__ import annotations
+
+import hashlib
 import json
 import mimetypes
 import os
+import secrets
 
 from bs4 import BeautifulSoup
 from django.conf import settings
@@ -12,6 +16,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractUser, AnonymousUser
 from django.core.validators import RegexValidator
 from django.db import models
+from django.utils.functional import cached_property
 from django.utils.html import mark_safe
 
 from . import app_settings, constants, utils
@@ -61,6 +66,15 @@ class WikiQuerySet(models.QuerySet):
             rules |= models.Q(id__in=special_wikis)
 
         return self.filter(rules)
+
+    def can_api_read(self, api_key: ApiKey) -> WikiQuerySet:
+        """
+        Wikis the key's user can read, and the key is allowed to read
+        """
+        wikis = self.can_read(api_key.user)
+        if api_key.wiki_access is not None:
+            wikis = wikis.filter(pk__in=api_key.wiki_access)
+        return wikis
 
 
 class Wiki(models.Model):
@@ -158,6 +172,24 @@ class Wiki(models.Model):
         user_perm = self.get_user_permission(user)
         return user_perm is not None and user_perm.can_manage
 
+    def can_api_read(self, api_key: ApiKey) -> bool:
+        """
+        Check that the key's user can read this wiki, and that the key is allowed to
+        """
+        if not self.can_read(api_key.user):
+            return False
+        return api_key.wiki_access is None or self.pk in api_key.wiki_access
+
+    def can_api_write(self, api_key: ApiKey) -> bool:
+        """
+        Check that the key's user can edit this wiki, and that the key is allowed to
+        """
+        if not self.can_edit(api_key.user):
+            return False
+        if api_key.wiki_access is None:
+            return api_key.can_write
+        return api_key.wiki_access.get(self.pk, False)
+
     def page_tree(self):
         """
         Return all pages in this wiki as a nested tree
@@ -248,6 +280,87 @@ class WikiUserPermission(models.Model):
     can_manage = models.BooleanField(
         default=False, help_text="User can manage wiki settings"
     )
+
+
+class ApiKey(models.Model):
+    """
+    A key for API access on behalf of a user
+
+    A key never gives its user more access than they have themselves.
+    """
+
+    user = models.ForeignKey(
+        get_user_model(),
+        related_name="powerwiki_api_keys",
+        on_delete=models.CASCADE,
+    )
+    name = models.CharField(max_length=100, help_text="Friendly label for this key")
+    key_hash = models.CharField(
+        max_length=64,
+        unique=True,
+        help_text="SHA-256 hex digest of the raw API key",
+    )
+    can_write = models.BooleanField(
+        default=False,
+        help_text=(
+            "Key can create, edit and delete pages. Only applies to keys which are not"
+            " restricted to specific wikis."
+        ),
+    )
+    wikis = models.ManyToManyField(
+        Wiki, through="WikiApiPermission", related_name="api_keys", blank=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.user} - {self.name}"
+
+    @staticmethod
+    def generate() -> tuple[str, str]:
+        """
+        Generate a key, returning (raw_key, key_hash)
+
+        Only store the hash; the raw key can only be shown once.
+        """
+        raw = "pwk_" + secrets.token_urlsafe(32)
+        return raw, ApiKey.hash_key(raw)
+
+    @staticmethod
+    def hash_key(raw: str) -> str:
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+    @cached_property
+    def wiki_access(self) -> dict[int, bool] | None:
+        """
+        The wikis this key is restricted to, as {wiki_id: can_write}
+
+        None if the key isn't restricted to specific wikis.
+        """
+        access = dict(self.wiki_permissions.values_list("wiki_id", "can_write"))
+        return access or None
+
+
+class WikiApiPermission(models.Model):
+    """
+    Restrict a key to specific wikis
+    """
+
+    api_key = models.ForeignKey(
+        ApiKey, related_name="wiki_permissions", on_delete=models.CASCADE
+    )
+    wiki = models.ForeignKey(
+        Wiki, related_name="api_key_permissions", on_delete=models.CASCADE
+    )
+    can_write = models.BooleanField(
+        default=False, help_text="Key can write to this wiki"
+    )
+
+    class Meta:
+        unique_together = ("api_key", "wiki")
 
 
 class PageQuerySet(models.QuerySet):
@@ -371,6 +484,18 @@ class Page(models.Model):
     def get_edit_url(self):
         return utils.reverse_to_page("powerwiki:page-edit", self.wiki.slug, self.path)
 
+    def as_ref(self) -> dict:
+        """
+        A short description of the page, for lists of pages in the API
+        """
+        return {
+            "id": self.id,
+            "wiki_slug": self.wiki.slug,
+            "wiki_title": self.wiki.title,
+            "path": self.path,
+            "title": self.title,
+        }
+
     def full_title(self):
         return "%s" % (self.title)
 
@@ -418,10 +543,20 @@ class Page(models.Model):
             )
         return snippet
 
-    def render_content(self, user: AbstractUser):
+    def render_content(self, user: AbstractUser, base_url: str = ""):
+        """
+        Render the page to html for the user
+
+        If a base_url is set, the links and media will be made absolute, so the html
+        can be used outside the site.
+        """
         engine_class = get_engine(self.markup_engine)
         engine = engine_class(wiki=self.wiki, page=self)
         html = engine.render(self.content, user=user)
+        if base_url:
+            from .html import make_absolute
+
+            html = make_absolute(html, base_url)
         return mark_safe(html)
 
     def update_cache(self):

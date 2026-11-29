@@ -1,8 +1,9 @@
 from django import forms
+from django.core.exceptions import ValidationError
 from django.forms import inlineformset_factory
 from fancy_formset import FancyInlineFormSet
 
-from .models import Asset, Page, Wiki, WikiUserPermission
+from .models import ApiKey, Asset, Page, Wiki, WikiApiPermission, WikiUserPermission
 
 
 class PageForm(forms.ModelForm):
@@ -106,3 +107,67 @@ WikiUserPermissionFormSet = inlineformset_factory(
     extra=1,
     can_delete=True,
 )
+
+
+class ApiKeyForm(forms.Form):
+    ACCESS_ALL = "all"
+    ACCESS_SPECIFIC = "specific"
+
+    name = forms.CharField(
+        max_length=100,
+        widget=forms.TextInput(attrs={"placeholder": "eg My Desktop"}),
+    )
+    access_mode = forms.ChoiceField(
+        choices=[
+            (ACCESS_ALL, "Access all your wikis"),
+            (ACCESS_SPECIFIC, "Access specific wikis"),
+        ],
+        widget=forms.RadioSelect,
+        initial=ACCESS_ALL,
+    )
+    can_write = forms.BooleanField(
+        required=False,
+        initial=False,
+        label="Allow write access (create, edit and delete)",
+    )
+
+
+class BaseWikiApiPermissionFormSet(FancyInlineFormSet):
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        # A key with no wikis would not be restricted at all
+        if not any(
+            form.cleaned_data and not form.cleaned_data.get("DELETE")
+            for form in self.forms
+        ):
+            raise ValidationError("Add at least one wiki")
+
+
+def wiki_api_permission_formset_factory(user, data=None, instance=None):
+    """
+    Build the formset for restricting a new key to specific wikis
+
+    Only offers wikis the user can read.
+    """
+    wikis = Wiki.objects.can_read(user)
+
+    class WikiApiPermissionForm(forms.ModelForm):
+        class Meta:
+            model = WikiApiPermission
+            fields = ["wiki", "can_write"]
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.fields["wiki"].queryset = wikis
+
+    FormSet = inlineformset_factory(
+        ApiKey,
+        WikiApiPermission,
+        formset=BaseWikiApiPermissionFormSet,
+        form=WikiApiPermissionForm,
+        extra=1,
+        can_delete=True,
+    )
+    return FormSet(data, instance=instance)

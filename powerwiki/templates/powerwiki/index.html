@@ -51,9 +51,10 @@
     <p>There are no wikis available.</p>
   {% endif %}
 
-  {% if create_wiki_url %}
+  {% if create_wiki_url or api_keys_url %}
     <div class="powerwiki__buttons">
-      <a href="{{ create_wiki_url }}" class="button">Add wiki</a>
+      {% if create_wiki_url %}<a href="{{ create_wiki_url }}" class="button">Add wiki</a>{% endif %}
+      {% if api_keys_url %}<a href="{{ api_keys_url }}" class="button">API Keys</a>{% endif %}
     </div>
   {% endif %}
 {% endblock %}

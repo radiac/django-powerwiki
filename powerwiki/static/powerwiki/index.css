@@ -1,6 +1,12 @@
 :root {
   --powerwiki-border: #ccc;
   --powerwiki-error: #f00;
+  --powerwiki-notice-fg: #000;
+  --powerwiki-notice-bg: #f5f5f5;
+  --powerwiki-notice-border: #b8b8b8;
+  --powerwiki-alert-fg: #000;
+  --powerwiki-alert-bg: #fffbe6;
+  --powerwiki-alert-border: #c8a800;
   --powerwiki_sidebar_selected: #000;
 }
 
@@ -477,4 +483,95 @@ body.powerwiki_index .powerwiki__list a {
 body.powerwiki_index .powerwiki__list summary {
   cursor: pointer;
   margin-bottom: 0.4rem;
+}
+
+
+/* Copy to clipboard */
+
+.powerwiki__copyable {
+  position: relative;
+
+  & .powerwiki__copy-btn {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    cursor: pointer;
+    border: 0;
+    padding: 0;
+    background-color: currentColor;
+    width: 24px;
+    height: 24px;
+    font-size: 0;
+    mask-image: url('./images/icons/copy.svg');
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+  }
+
+  & .powerwiki__copy-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+    color: #fff;
+    font-size: 1.2rem;
+    animation: powerwiki-copy-fade 1s ease forwards;
+  }
+}
+
+@keyframes powerwiki-copy-fade {
+  0% {
+    opacity: 0;
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  75% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+
+/* API keys page */
+
+.powerwiki__notice,
+.powerwiki__alert {
+  padding: 0.5rem 0.75rem;
+  color: var(--powerwiki-notice-fg);
+  background: var(--powerwiki-notice-bg);
+  border-left: 4px solid var(--powerwiki-notice-border);
+  margin: 0.75rem 0;
+}
+
+.powerwiki__alert {
+  color: var(--powerwiki-alert-fg);
+  background: var(--powerwiki-alert-bg);
+  border-left-color: var(--powerwiki-alert-border);
+  margin: 1.25rem 0;
+}
+
+.powerwiki__access-mode {
+  margin-bottom: 1rem;
+
+  &>div {
+    &:has(input[name="access_mode"]:not(:checked))>div {
+      display: none;
+    }
+
+    &>div {
+      margin-left: 2rem;
+
+      [data-formset] {
+        margin-top: 1rem;
+      }
+    }
+  }
 }
