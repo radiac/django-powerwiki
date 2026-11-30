@@ -50,6 +50,11 @@ class RestructuredText(MarkupEngine):
     label = "reStructuredText"
     docutils_settings = {
         "doctitle_xform": False,
+        # Authors can't embed raw html or read files from the server
+        "raw_enabled": False,
+        "file_insertion_enabled": False,
+        # Or use the server's docutils config to turn that back on
+        "_disable_config": True,
     }
 
     def to_html(self, raw: str, user: AbstractUser) -> str:

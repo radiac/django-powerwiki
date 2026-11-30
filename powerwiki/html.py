@@ -11,6 +11,7 @@ from urllib.parse import urljoin, urlparse
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.template.defaultfilters import slugify
+from django.utils.html import escape
 from django.urls import Resolver404, resolve, reverse
 
 from bs4 import BeautifulSoup
@@ -156,7 +157,8 @@ def clean(html: str, wiki: Wiki, page: Page):
     soup = BeautifulSoup(html, features=app_settings.HTML_PARSER)
 
     for tag_name, attr in app_settings.LINK_TAGS:
-        for tag in soup.find_all(tag_name):
+        # Tags without the attribute have no link
+        for tag in soup.find_all(tag_name, attrs={attr: True}):
             parse_url(tag[attr], wiki, page)
 
 
@@ -179,10 +181,10 @@ def build_index(wiki: Wiki, path: str, user: AbstractUser) -> str:
         f"""
             <li>
                 <a
-                    href="{page.get_absolute_url()}"
-                    data-edit="{page.get_edit_url()}"
+                    href="{escape(page.get_absolute_url())}"
+                    data-edit="{escape(page.get_edit_url())}"
                     data-resolved="true"
-                >{page.title}</a>
+                >{escape(page.title)}</a>
             </li>
         """
         for page in pages
@@ -275,7 +277,8 @@ def process(html: str, wiki: Wiki, page: Page, user: AbstractUser):
     asset_tags = defaultdict(lambda: defaultdict(list))
 
     for tag_name, attr in app_settings.LINK_TAGS:
-        for tag in soup.find_all(tag_name):
+        # Tags without the attribute have no link
+        for tag in soup.find_all(tag_name, attrs={attr: True}):
             if tag.has_attr("data-resolved"):
                 continue
 

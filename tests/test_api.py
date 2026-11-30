@@ -249,6 +249,7 @@ def test_page__get(client, wiki):
     assert data["title"] == "Title"
     assert data["links"] == []
     assert data["backlinks"] == []
+    assert data["markup_engine"] == "markdown"
     assert "content" not in data
     assert "html" not in data
 
@@ -298,6 +299,19 @@ def test_page__get__html_only_rendered_when_asked(client, wiki, monkeypatch):
 
     monkeypatch.setattr(Page, "render_content", fail)
     assert client.get(page_url(wiki, "page"), {"content": ""}).status_code == 200
+
+
+def test_page__get__html_is_sanitised(client, wiki):
+    baker.make(
+        Page,
+        wiki=wiki,
+        path="page",
+        content="<script>alert(1)</script><p onclick=x()>hi</p>",
+    )
+    html = client.get(page_url(wiki, "page"), {"html": ""}).json()["html"]
+    assert "<script" not in html
+    assert "onclick" not in html
+    assert "hi" in html
 
 
 def test_page__get__html_links_are_absolute(client, wiki):
@@ -413,7 +427,7 @@ def test_create__links_to_existing_page(client, wiki):
 
 
 def test_create__markup_engine(client, wiki):
-    engine = "powerwiki.markup.plain.PlainText"
+    engine = "plain"
     send(
         client,
         "post",
@@ -515,7 +529,7 @@ def test_update__content(client, wiki):
 
 
 def test_update__markup_engine(client, wiki):
-    engine = "powerwiki.markup.plain.PlainText"
+    engine = "plain"
     baker.make(Page, wiki=wiki, path="page", content="x")
     response = send(client, "patch", page_url(wiki, "page"), {"markup_engine": engine})
     assert response.status_code == 200
@@ -532,7 +546,7 @@ def test_update__bad_markup_engine__400(client, wiki):
 
 @pytest.mark.parametrize("data", [{}, {"markup_engine": ""}, {"markup_engine": None}])
 def test_update__markup_engine_omitted_or_blank__unchanged(client, wiki, data):
-    engine = "powerwiki.markup.plain.PlainText"
+    engine = "plain"
     baker.make(Page, wiki=wiki, path="page", markup_engine=engine)
     response = send(client, "patch", page_url(wiki, "page"), {"title": "T", **data})
     assert response.status_code == 200

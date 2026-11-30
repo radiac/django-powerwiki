@@ -106,3 +106,11 @@ def test_process__links_to_many_wikis__one_permission_query(wiki, page):
         q for q in ctx.captured_queries if "powerwiki_wikiuserpermission" in q["sql"]
     ]
     assert len(permission_queries) == 1
+
+
+def test_process__tags_without_the_link_attribute__ignored(wiki, page):
+    """An anchor with no href, or an image with no src, has no link to resolve"""
+    html = '<p><a name="top">anchor</a> <img alt="x"></p>'
+    result = process(html, wiki=wiki, page=page, user=AnonymousUser())
+    assert 'name="top"' in result
+    assert "powerwiki__" not in result

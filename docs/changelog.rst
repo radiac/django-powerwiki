@@ -5,6 +5,82 @@ Powerwiki Changes
 Changelog
 =========
 
+0.6.0, TBC
+----------
+
+Features:
+
+* REST API with granular access control - see :doc:`api` for more info
+* New raw HTML markup engine
+* Rendered pages are now sanitised using ``nh3``
+* Pages track which pages they link to, and show their backlinks
+* Assets track which pages use them, and have a new detail page listing them
+* Wiki management views with new permission control
+* New views listing a wiki's pages as a tree
+* Pages which don't exist list their child pages
+* Improved search when postgres isn't installed
+* New ``wiki_update`` management command to refresh caches - see :doc:`commands`
+
+Changes:
+
+* New wikis and pages default to Markdown
+* ``POWERWIKI_MARKUP_ENGINES`` is now a dict of names to engine classes
+* ``POWERWIKI_MARKUP_ENGINE_DEFAULT`` is now the name, not the engine class
+* Per-user wiki permissions no longer have a "can read" option
+* The frontend is now plain JavaScript and CSS, so you can customise it with CSS vars
+* Page titles in ``[[index:]]`` listings are escaped.
+* reStructuredText no longer allows the ``raw`` and ``include`` directives
+
+Bugfix:
+
+* Fixed a permission check when determining which wikis a user can read
+* Fixed saving an empty new page
+* reStructuredText errors are shown on the page instead of causing a server error
+* Links and index listings no longer crash on tags without a link, such as an anchor
+  with no ``href``
+
+
+Upgrading
+~~~~~~~~~
+
+* Powerwiki now has a REST API by default. Set ``POWERWIKI_API = False`` to turn it off.
+
+* Rendered pages are now sanitised using ``nh3``. Control which HTML tags are allowed
+  with ``POWERWIKI_ALLOWED_HTML``.
+
+* ``POWERWIKI_MARKUP_ENGINES`` and ``POWERWIKI_MARKUP_ENGINE_DEFAULT`` have changed.
+
+  To upgrade:
+
+  1. If you customised the wiki engines, you will need to change your settings. Give
+     each engine you use a name; the defaults are::
+
+      POWERWIKI_MARKUP_ENGINES = {
+          "markdown": "powerwiki.markup.md.Markdown",
+          "restructuredtext": "powerwiki.markup.rest.RestructuredText",
+          "plain": "powerwiki.markup.plain.PlainText",
+          "html": "powerwiki.markup.html.Html",
+      }
+      POWERWIKI_MARKUP_ENGINE_DEFAULT = "markdown"
+
+  2. Run ``migrate``. It uses your settings to rewrite the stored paths to names, using
+     the standard names for the built-in engines.
+
+     If a wiki or page uses an engine which your settings don't have a name for, the
+     migration will stop and list them without changing anything. This can happen if you
+     change the path of one of your engines as part of this upgrade.
+
+     If that happens you will need to rewrite those values by hand first, eg:
+
+        python manage.py shell -c "
+        from powerwiki.models import Page, Wiki
+        for model in (Wiki, Page):
+            model.objects.filter(markup_engine='myproject.old.Wikimedia').update(
+                markup_engine='wikimedia'
+            )
+        "
+
+
 0.5.1, 2025-01-01
 -----------------
 

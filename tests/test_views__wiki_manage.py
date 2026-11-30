@@ -274,7 +274,7 @@ def create_data(**overrides):
         "description": "",
         "perm_read": constants.PERM_USERS,
         "perm_edit": constants.PERM_USERS,
-        "markup_engine": "powerwiki.markup.md.Markdown",
+        "markup_engine": "markdown",
     }
     data.update(overrides)
     return data

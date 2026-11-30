@@ -5,8 +5,8 @@ from powerwiki.markup.md import Markdown
 from powerwiki.markup.rest import RestructuredText
 from powerwiki.models import Page, Wiki
 
-MARKDOWN = "powerwiki.markup.md.Markdown"
-REST = "powerwiki.markup.rest.RestructuredText"
+MARKDOWN = "markdown"
+REST = "restructuredtext"
 
 
 def test_default_setting__is_markdown():
@@ -15,6 +15,7 @@ def test_default_setting__is_markdown():
 
 def test_default_setting__is_an_available_engine():
     assert app_settings.MARKUP_ENGINE_DEFAULT in app_settings.MARKUP_ENGINES
+    assert app_settings.MARKUP_ENGINE_DEFAULT == MARKDOWN
 
 
 def test_new_wiki__defaults_to_markdown(db):

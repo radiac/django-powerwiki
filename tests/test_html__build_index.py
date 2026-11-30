@@ -71,3 +71,10 @@ def test_process__index_tag__no_children__does_not_raise(wiki, tree):
     )
     assert "before" in html and "after" in html
     assert "powerwiki__index" not in html
+
+
+def test_build_index__titles_are_escaped(wiki):
+    baker.make(Page, wiki=wiki, path="p/child", title="<script>alert(1)</script>")
+    html = build_index(wiki, "p", AnonymousUser())
+    assert "<script>" not in html
+    assert "&lt;script&gt;" in html

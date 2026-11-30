@@ -7,8 +7,23 @@ from .base import MarkupEngine
 
 class Markdown(MarkupEngine):
     label = "Markdown"
-    extensions = ["extra"]
+    extensions = [
+        "abbr",
+        "attr_list",
+        "def_list",
+        "fenced_code",
+        "footnotes",
+        "md_in_html",
+        "tables",
+    ]
+    extension_configs = {
+        "tables": {
+            "use_align_attribute": True,
+        }
+    }
 
     def to_html(self, raw: str, user: AbstractUser) -> str:
-        md = markdown.markdown(raw, extensions=self.extensions)
+        md = markdown.markdown(
+            raw, extensions=self.extensions, extension_configs=self.extension_configs
+        )
         return md

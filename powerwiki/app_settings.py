@@ -1,3 +1,5 @@
+from django.core.exceptions import ImproperlyConfigured
+
 from yaa_settings import AppSettings
 
 from . import constants
@@ -40,15 +42,36 @@ class PowerwikiSettings(AppSettings):
     # If it doesn't, it will use the path
     LINK_TAG_CONTAINERS = ["a"]
 
-    # Available markup engines
-    MARKUP_ENGINES = [
-        "powerwiki.markup.rest.RestructuredText",
-        "powerwiki.markup.md.Markdown",
-        "powerwiki.markup.plain.PlainText",
-    ]
+    # Available markup engines, as {name: path to the engine class}
+    def MARKUP_ENGINES(self, value):
+        if value is None:
+            return constants.MARKUP_ENGINES_DEFAULT
+        if not isinstance(value, dict) or not value:
+            raise ImproperlyConfigured(
+                "POWERWIKI_MARKUP_ENGINES must be a dict of engine names to the paths"
+                " of their classes, eg {'markdown': 'powerwiki.markup.md.Markdown'}"
+            )
+        return value
 
-    # Default markup engine
-    MARKUP_ENGINE_DEFAULT = "powerwiki.markup.md.Markdown"
+    # Name of the default markup engine - must be one of the MARKUP_ENGINES
+    def MARKUP_ENGINE_DEFAULT(self, value):
+        value = value or constants.MARKUP_ENGINE_NAME_DEFAULT
+        if value not in self.MARKUP_ENGINES:
+            raise ImproperlyConfigured(
+                f"POWERWIKI_MARKUP_ENGINE_DEFAULT '{value}' is not one of the names in"
+                f" POWERWIKI_MARKUP_ENGINES: {', '.join(self.MARKUP_ENGINES)}"
+            )
+        return value
+
+    # Allowed HTML - arguments for nh3.clean
+    def ALLOWED_HTML(self, value):
+        if value is None:
+            return constants.ALLOWED_HTML_DEFAULT
+        if isinstance(value, dict):
+            return value
+        raise ImproperlyConfigured(
+            "POWERWIKI_ALLOWED_HTML must be a dict of arguments for nh3.clean"
+        )
 
     # HTML parser for BeautifulSoup
     HTML_PARSER = "html.parser"

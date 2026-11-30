@@ -41,7 +41,7 @@ def test_page_save__rest_page__tracked(wiki, image):
         Page,
         wiki=wiki,
         path="page",
-        markup_engine="powerwiki.markup.rest.RestructuredText",
+        markup_engine="restructuredtext",
         content=".. image:: asset:logo",
     )
     assert list(page.assets.all()) == [image]

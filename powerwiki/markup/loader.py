@@ -7,20 +7,17 @@ engines = {}
 
 
 def load_engines():
-    for class_name in app_settings.MARKUP_ENGINES:
-        engines[class_name] = import_string(class_name)
+    for name, path in app_settings.MARKUP_ENGINES.items():
+        engines[name] = import_string(path)
     return engines
 
 
-def get_engine(class_name):
+def get_engine(name):
     # Just sanity check to make sure something odd isn't going on
-    if class_name not in engines:
-        raise ValueError(f"Unknown wiki markup engine: {class_name}")
-    return engines[class_name]
+    if name not in engines:
+        raise ValueError(f"Unknown wiki markup engine: {name}")
+    return engines[name]
 
 
 def engine_field_choices():
-    return [
-        (engine_name, engines[engine_name].label)
-        for engine_name in app_settings.MARKUP_ENGINES
-    ]
+    return [(name, engines[name].label) for name in app_settings.MARKUP_ENGINES]

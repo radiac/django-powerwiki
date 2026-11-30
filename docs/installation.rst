@@ -23,10 +23,11 @@ Installation
 
 #. Configure, for example::
 
-    POWERWIKI_MARKUP_ENGINES = [
-        "powerwiki.markup.rest.RestructuredText",
-        "myproject.markup.Wikimedia",
-    ]
+    POWERWIKI_MARKUP_ENGINES = {
+        "restructuredtext": "powerwiki.markup.rest.RestructuredText",
+        "wikimedia": "myproject.markup.Wikimedia",
+    }
+    POWERWIKI_MARKUP_ENGINE_DEFAULT = "restructuredtext"
     POWERWIKI_SINGLE_MODE = True
 
     See `Configuration <configuration>`_ below for all configuration options.
@@ -118,23 +119,53 @@ Configuration
 
 
 ``POWERWIKI_MARKUP_ENGINES``
-    List of paths to markup engine classes.
+    Dict of available markup engines.
+
+    The key is the name used internally and stored in the database, the value is the
+    path to its class.
 
     Default::
 
-        POWERWIKI_MARKUP_ENGINES = [
-            "powerwiki.markup.rest.RestructuredText",
-            "powerwiki.markup.md.Markdown",
-            "powerwiki.markup.plain.PlainText",
-        ]
+        POWERWIKI_MARKUP_ENGINES = {
+            "markdown": "powerwiki.markup.md.Markdown",
+            "restructuredtext": "powerwiki.markup.rest.RestructuredText",
+            "plain": "powerwiki.markup.plain.PlainText",
+            "html": "powerwiki.markup.html.Html",
+        }
+
+    Powerwiki will raise an error if this is not a dict.
 
 
 ``POWERWIKI_MARKUP_ENGINE_DEFAULT``
-    Default markup engine to use. Must be listed in ``POWERWIKI_MARKUP_ENGINES``.
+    Name of the default markup engine to use.
+
+    Must be a name in ``POWERWIKI_MARKUP_ENGINES``, or Powerwiki will raise an error.
 
     Default::
 
-        POWERWIKI_MARKUP_ENGINE_DEFAULT = "powerwiki.markup.md.Markdown"
+        POWERWIKI_MARKUP_ENGINE_DEFAULT = "markdown"
+
+
+``POWERWIKI_ALLOWED_HTML``
+    Controls which HTML is allowed in rendered pages.
+
+    Markup is rendered then passed through `nh3 <https://pypi.org/project/nh3/>`_ to
+    make it safe.
+
+    This is a dict of arguments for ``nh3.clean``. The default allows what the built-in
+    markup engines produce. It does not allow scripts, forms or embeds, for example.
+
+    Anything you set replaces the default for that key, so to add to it, start from the
+    defaults in ``powerwiki.constants``::
+
+        from powerwiki.constants import ALLOWED_HTML_DEFAULT
+
+        POWERWIKI_ALLOWED_HTML = {
+            **ALLOWED_HTML_DEFAULT,
+            "tags": ALLOWED_HTML_DEFAULT["tags"] | {"video"},
+        }
+
+    Default is the strict list in ``powerwiki.constants.ALLOWED_HTML_DEFAULT``.
 
 
 ``POWERWIKI_HTML_PARSER``

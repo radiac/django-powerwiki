@@ -140,7 +140,7 @@ The page's body is only included if you ask for it - see parameters below.
       "wiki_slug": "my-wiki",
       "path": "guides/setup",
       "title": "Setup Guide",
-      "markup_engine": "powerwiki.markup.rest.RestructuredText",
+      "markup_engine": "restructuredtext",
       "is_locked": false,
       "links": [
         {
@@ -182,10 +182,11 @@ Requires a write-enabled key. Returns status ``400`` if the page already exists.
     {
       "title": "Setup Guide",
       "content": "...",
-      "markup_engine": "powerwiki.markup.rest.RestructuredText"
+      "markup_engine": "restructuredtext"
     }
 
-``markup_engine`` is optional; omit it to use the wiki's default engine.
+``markup_engine`` is the name of one of the configured markup engines (for example
+``markdown``). It is optional; omit it to use the wiki's default engine.
 
 **Response** (status ``201``)::
 
@@ -205,7 +206,7 @@ Requires a write-enabled key. Omit fields to keep their current values.
     {
       "title": "New Title",
       "content": "Updated content...",
-      "markup_engine": "powerwiki.markup.rest.RestructuredText"
+      "markup_engine": "restructuredtext"
     }
 
 ``markup_engine`` changes the page's markup language; it must be one of the configured

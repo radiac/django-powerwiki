@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import typing
 
+import nh3
 from django.contrib.auth.models import AbstractUser
+
+from .. import app_settings
 
 
 if typing.TYPE_CHECKING:
@@ -21,6 +24,7 @@ class MarkupEngine:
     def render(self, raw: str, user: AbstractUser) -> str:
         raw = self.pre(raw, user)
         html = self.to_html(raw, user)
+        html = self.sanitise(html, user)
         html = self.post(html, user)
         return html
 
@@ -29,6 +33,12 @@ class MarkupEngine:
 
     def to_html(self, raw: str, user: AbstractUser) -> str:
         raise NotImplementedError()
+
+    def sanitise(self, html: str, user: AbstractUser) -> str:
+        """
+        Remove anything not allowed by POWERWIKI_ALLOWED_HTML
+        """
+        return nh3.clean(html, **app_settings.ALLOWED_HTML)
 
     def post(self, html: str, user: AbstractUser) -> str:
         from ..html import process

@@ -29,6 +29,10 @@ your own engine too if there's another language you would like to support. Set t
 default language with the ``POWERWIKI_MARKUP_ENGINE_DEFAULT`` setting, and override it by wiki
 and page.
 
+The built-in engines are ``markdown``, ``restructuredtext``, ``plain`` (plain text,
+with any HTML escaped) and ``html``. HTML is cleaned before it is shown, whichever engine
+you use - see ``POWERWIKI_ALLOWED_HTML`` for what is allowed.
+
 
 Wiki syntax links
 -----------------
