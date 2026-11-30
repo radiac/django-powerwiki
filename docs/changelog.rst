@@ -30,6 +30,7 @@ Changes:
 * The frontend is now plain JavaScript and CSS, so you can customise it with CSS vars
 * Page titles in ``[[index:]]`` listings are escaped.
 * reStructuredText no longer allows the ``raw`` and ``include`` directives
+* Removed zip import
 
 Bugfix:
 

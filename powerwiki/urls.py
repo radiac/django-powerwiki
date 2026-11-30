@@ -36,12 +36,6 @@ urlpatterns = [
         name="page",
     ),
     re_path(
-        rf"^{url_prefix}_import/$",
-        views.wiki_import,
-        url_dict,
-        name="import",
-    ),
-    re_path(
         rf"^{url_prefix}_pages/$",
         views.wiki_pages,
         url_dict,

@@ -7,7 +7,7 @@ from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
-from . import app_settings, archive, constants, forms, html, models, utils
+from . import app_settings, constants, forms, html, models, utils
 from .decorators import (
     edit_required,
     get_wiki,
@@ -324,44 +324,6 @@ def page_edit(request, wiki, wiki_slug, page_path):
             "breadcrumbs": wiki.gen_breadcrumbs(page_path) + [{"title": "Edit page"}],
             "show_url": reverse_to_page("powerwiki:page", wiki_slug, page_path),
             "body_class": "powerwiki_edit",
-        },
-    )
-
-
-@get_wiki
-@edit_required
-def wiki_import(request, wiki, wiki_slug):
-    """
-    Import a wiki
-    """
-    if request.method == "POST":
-        form = forms.ImportForm(request.POST, request.FILES)
-        if form.is_valid():
-            # Wipe
-            if form.cleaned_data["wipe"]:
-                wiki.pages.all().delete()
-
-            # Import
-            try:
-                archive.import_zip(wiki, request.FILES["file"])
-            except archive.ZipImportError as e:
-                messages.error(request, "Wiki could not be imported: %s" % e)
-            else:
-                messages.success(request, "Wiki imported")
-                return HttpResponseRedirect(
-                    reverse_to_page("powerwiki:page", wiki_slug)
-                )
-    else:
-        form = forms.ImportForm()
-
-    return render(
-        request,
-        "powerwiki/import.html",
-        {
-            "form": form,
-            "title": "Import wiki: %s" % wiki_slug,
-            "show_url": reverse_to_page("powerwiki:page", wiki_slug),
-            "body_class": "powerwiki_import",
         },
     )
 
