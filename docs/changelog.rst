@@ -10,7 +10,8 @@ Changelog
 
 Features:
 
-* REST API with granular access control - see :doc:`api` for more info
+* Optional REST API with granular access control - see :doc:`api` for more info
+* Optional MCP server so LLMs can use wikis - see :doc:`mcp`
 * New raw HTML markup engine
 * Rendered pages are now sanitised using ``nh3``
 * Pages track which pages they link to, and show their backlinks
@@ -23,6 +24,7 @@ Features:
 
 Changes:
 
+* Drop support for Django before 5.2, and Python before 3.11
 * New wikis and pages default to Markdown
 * ``POWERWIKI_MARKUP_ENGINES`` is now a dict of names to engine classes
 * ``POWERWIKI_MARKUP_ENGINE_DEFAULT`` is now the name, not the engine class

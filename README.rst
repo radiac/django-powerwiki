@@ -2,7 +2,7 @@
 Django Powerwiki - Run multiple wikis in Django
 ===============================================
 
-A wiki system for Django 3.2+ on Python 3.9+.
+A wiki system for Django 5.2+ on Python 3.11+.
 
 * Project site: https://radiac.net/projects/django-powerwiki/
 * Documentation: https://django-powerwiki.readthedocs.io/en/latest/
@@ -25,6 +25,7 @@ Features
 * Flexible responsive layout
 * In-document navigation, full text search, assets support and more
 * REST API, with API keys which can be limited to specific wikis
+* MCP server, for use with LLMs
 
 See `Upgrading <docs/upgrading.rst>`_ for changelog and upgrade instructions
 

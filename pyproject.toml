@@ -15,25 +15,27 @@ license-files = ["LICENSE.md"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Framework :: Django",
-    "Framework :: Django :: 3.2",
-    "Framework :: Django :: 4.2",
-    "Framework :: Django :: 5.1",
+    "Framework :: Django :: 5.2",
+    "Framework :: Django :: 6.0",
+    "Framework :: Django :: 6.1",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: OS Independent",
 ]
 keywords = ["django", "wiki"]
-requires-python = ">=3.7"
+requires-python = ">=3.11"
 dependencies = [
-    "Django>=3.2",
+    "Django>=5.2",
     "django-yaa-settings",
     "beautifulsoup4",
     "docutils",
     "markdown",
     "nh3",
     "django-fancy-formset",
+    "django-mcpz>=1.2",
 ]
 
 [project.urls]

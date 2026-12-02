@@ -22,7 +22,8 @@ def get_api_keys_url(user):
     """
     URL for the user to manage their API keys, if they can
     """
-    if app_settings.API and user.is_authenticated:
+    # API keys are for both the API and the MCP server
+    if (app_settings.API or app_settings.MCP) and user.is_authenticated:
         return reverse("powerwiki:api-keys")
     return None
 
@@ -499,7 +500,7 @@ def api_keys(request):
     """
     Manage the user's own API keys
     """
-    if not app_settings.API:
+    if not (app_settings.API or app_settings.MCP):
         raise Http404
     new_key = request.session.pop("powerwiki_new_key", None)
     form = forms.ApiKeyForm()
@@ -563,8 +564,17 @@ def api_keys(request):
             "create_formset": formset,
             "new_key": new_key,
             "body_class": "powerwiki_api_keys",
-            "api_root": request.build_absolute_uri(
-                reverse("powerwiki:api-wikis").removesuffix("wikis/")
+            "api_root": (
+                request.build_absolute_uri(
+                    reverse("powerwiki:api-wikis").removesuffix("wikis/")
+                )
+                if app_settings.API
+                else None
+            ),
+            "mcp_root": (
+                request.build_absolute_uri(reverse("powerwiki:mcp"))
+                if app_settings.MCP
+                else None
             ),
         },
     )

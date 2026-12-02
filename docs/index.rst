@@ -12,5 +12,6 @@ Contents
     usage
     commands
     api
+    mcp
     changelog
     contributing

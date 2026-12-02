@@ -135,6 +135,13 @@ def test_wikis__lists_readable_wikis(client, wiki):
     assert response.json()["next"] is None
 
 
+def test_wikis__lists_default_markup_engine(client, wiki):
+    wiki.markup_engine = "restructuredtext"
+    wiki.save()
+    response = client.get(reverse("powerwiki:api-wikis"))
+    assert results(response)[0]["markup_engine"] == "restructuredtext"
+
+
 def test_wikis__restricted_key__lists_only_listed(client, key, wiki):
     baker.make(Wiki, slug="other", perm_read=constants.PERM_PUBLIC)
     baker.make(WikiApiPermission, api_key=key, wiki=wiki)

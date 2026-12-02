@@ -17,6 +17,15 @@ class MarkupEngine:
     page: Page
     label: str = "Unknown"
 
+    # How to write in this engine, for anything which has to write without a human
+    # to guide it, eg an LLM. Say what syntax and extensions it supports, and what is
+    # not allowed
+    description: str = ""
+
+    @classmethod
+    def describe(cls) -> str:
+        return cls.description or cls.label
+
     def __init__(self, wiki: Wiki, page: Page):
         self.wiki = wiki
         self.page = page

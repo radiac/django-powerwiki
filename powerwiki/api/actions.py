@@ -72,6 +72,7 @@ def action_list_wikis(api_key, offset=0):
                 "title": w.title,
                 "description": w.description,
                 "archived": w.archived,
+                "markup_engine": w.markup_engine,
             }
             for w in wikis
         ],

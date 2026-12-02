@@ -14,7 +14,8 @@
 
 {% block wiki_content %}
   <table class="powerwiki__notice">
-    <tr><th>API root</th><td class="powerwiki__copyable"><code>{{ api_root }}</code></td></tr>
+    {% if api_root %}<tr><th>API root</th><td class="powerwiki__copyable"><code>{{ api_root }}</code></td></tr>{% endif %}
+    {% if mcp_root %}<tr><th>MCP URL</th><td class="powerwiki__copyable"><code>{{ mcp_root }}</code></td></tr>{% endif %}
   </table>
 
   {% if new_key %}

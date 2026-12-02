@@ -74,6 +74,8 @@ urlpatterns = [
     re_path(rf"^{url_prefix}$", views.page, url_dict, name="page"),
 ]
 
+urlpatterns.append(path("_mcp", include("powerwiki.mcp.urls")))
+
 if not app_settings.SINGLE_MODE:
     urlpatterns += [
         re_path(r"^$", views.index, name="index"),

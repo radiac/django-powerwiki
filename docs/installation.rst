@@ -74,12 +74,21 @@ Configuration
     If ``True``, enable the :doc:`REST API <api>` and the page where users create and
     manage their API keys.
 
-    If ``False`` both URLs return ``404``, no API keys can be used, and
-    the links to the keys page are hidden.
+    If ``False`` the API returns ``404``.
 
     Default::
 
         POWERWIKI_API = True
+
+
+``POWERWIKI_MCP``
+    If ``True``, enable the :doc:`MCP server <mcp>`.
+
+    If ``False`` the MCP endpoint returns ``404``.
+
+    Default::
+
+        POWERWIKI_MCP = True
 
 
 ``POWERWIKI_PERM_INDEX``

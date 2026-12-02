@@ -11,15 +11,15 @@ jobs:
     strategy:
       matrix:
         include:
-          # Django LTS on Python oldest to latest - dj3.2, py3.9
-          - python: 3.9
-            django: 3.2
-          # Django supported on latest LTS - dj4.2, py3.11
+          # Oldest supported Django LTS on oldest supported Python - dj5.2, py3.11
           - python: 3.11
-            django: 4.2
-          # Django supported on latest LTS - dj5.1, py3.12
+            django: 5.2
+          # Django 6.0 needs Python 3.12 or later - dj6.0, py3.12
           - python: 3.12
-            django: 5.1
+            django: 6.0
+          # Latest Django on latest Python - dj6.1, py3.14
+          - python: 3.14
+            django: 6.1
 
     steps:
       - uses: actions/checkout@v7.0.1

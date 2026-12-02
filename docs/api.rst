@@ -9,6 +9,8 @@ All requests require an API key, including access to public wikis.
 It is enabled by default; set ``POWERWIKI_API = False`` in your settings to turn it off.
 
 
+.. _api-keys:
+
 API Keys and URL
 ----------------
 
@@ -64,7 +66,8 @@ Returns the wikis the API key can read, ordered by title, 1000 at a time.
           "slug": "my-wiki",
           "title": "My Wiki",
           "description": "...",
-          "archived": false
+          "archived": false,
+          "markup_engine": "markdown"
         }
       ],
       "next": "https://example.com/wiki/_api/1/wikis/?offset=1000"
@@ -72,6 +75,7 @@ Returns the wikis the API key can read, ordered by title, 1000 at a time.
 
 **Data**:
 
+* ``markup_engine`` - the name of the wiki's default markup engine
 * ``next`` - the full URL of the next page of wikis, or ``null`` if there are no more.
 
 

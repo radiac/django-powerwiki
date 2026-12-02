@@ -15,6 +15,7 @@ from powerwiki.models import ApiKey, Wiki, WikiApiPermission
 
 User = get_user_model()
 URL_NAME = "powerwiki:api-keys"
+API_ROOT = reverse("powerwiki:api-wikis").removesuffix("wikis/")
 
 
 @pytest.fixture
@@ -250,12 +251,14 @@ def test_links__not_shown_to_anonymous(client, wiki):
 
 def test_api_disabled__keys_page__404(logged_in, settings):
     settings.POWERWIKI_API = False
+    settings.POWERWIKI_MCP = False
     assert logged_in.get(reverse(URL_NAME)).status_code == 404
     assert logged_in.post(reverse(URL_NAME), {"action": "create"}).status_code == 404
 
 
 def test_api_disabled__links_hidden(logged_in, wiki, settings):
     settings.POWERWIKI_API = False
+    settings.POWERWIKI_MCP = False
     url = reverse(URL_NAME)
     assert url not in logged_in.get(reverse("powerwiki:index")).text
     assert (
@@ -280,3 +283,45 @@ def test_api_disabled__key_stops_working_then_resumes(logged_in, user, settings)
 def test_api_disabled__no_key_needed_to_get_404(client, db, settings):
     settings.POWERWIKI_API = False
     assert client.get(reverse("powerwiki:api-wikis")).status_code == 404
+
+
+def test_mcp_disabled__api_enabled__keys_page_works(logged_in, settings):
+    settings.POWERWIKI_MCP = False
+    assert logged_in.get(reverse(URL_NAME)).status_code == 200
+
+
+def test_api_disabled__mcp_enabled__keys_page_works(logged_in, wiki, settings):
+    settings.POWERWIKI_API = False
+    response = logged_in.get(reverse(URL_NAME))
+    assert response.status_code == 200
+    assert reverse(URL_NAME) in logged_in.get(reverse("powerwiki:index")).text
+
+
+def test_api_and_mcp_disabled__keys_page__404(logged_in, wiki, settings):
+    settings.POWERWIKI_API = False
+    settings.POWERWIKI_MCP = False
+    assert logged_in.get(reverse(URL_NAME)).status_code == 404
+    assert reverse(URL_NAME) not in logged_in.get(reverse("powerwiki:index")).text
+
+
+def test_page_shows_api_and_mcp_urls(logged_in):
+    response = logged_in.get(reverse(URL_NAME))
+    assert (
+        "http://testserver" + reverse("powerwiki:api-wikis").removesuffix("wikis/")
+        in response.text
+    )
+    assert "http://testserver" + reverse("powerwiki:mcp") in response.text
+
+
+def test_page__mcp_disabled__hides_mcp_url(logged_in, settings):
+    settings.POWERWIKI_MCP = False
+    response = logged_in.get(reverse(URL_NAME))
+    assert reverse("powerwiki:mcp") not in response.text
+    assert API_ROOT in response.text
+
+
+def test_page__api_disabled__hides_api_url(logged_in, settings):
+    settings.POWERWIKI_API = False
+    response = logged_in.get(reverse(URL_NAME))
+    assert API_ROOT not in response.text
+    assert reverse("powerwiki:mcp") in response.text

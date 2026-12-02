@@ -48,6 +48,12 @@ class TmpRole:
 
 class RestructuredText(MarkupEngine):
     label = "reStructuredText"
+    description = (
+        "reStructuredText: headings are underlined (=, -, ~), with lists, simple and"
+        " grid tables, literal blocks (::), code (.. code::) and admonitions (.. note::)."
+        " Link to pages and assets with the roles :wiki:`Page Name` and"
+        " :asset:`name`. The raw and include directives are disabled."
+    )
     docutils_settings = {
         "doctitle_xform": False,
         # Authors can't embed raw html or read files from the server
