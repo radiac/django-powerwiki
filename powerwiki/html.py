@@ -345,10 +345,13 @@ def process(html: str, wiki: Wiki, page: Page, user: AbstractUser):
         # We don't care if the wiki exists or not, we just need the slug for Asset url
         fake_wiki = Wiki(slug=wiki_slug)
 
-        # Lookup pages for this wiki
-        assets = Asset.objects.filter(
-            wiki__slug=wiki_slug, name__in=paths.keys()
-        ).select_related("wiki")
+        # Ignore assets the user can't access
+        if wiki_slug in available_wikis:
+            assets = Asset.objects.filter(
+                wiki=available_wikis[wiki_slug], name__in=paths.keys()
+            ).select_related("wiki")
+        else:
+            assets = []
         name_to_asset = {asset.name: asset for asset in assets}
 
         # Loop over paths

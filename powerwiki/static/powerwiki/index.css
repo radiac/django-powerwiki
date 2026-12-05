@@ -371,7 +371,7 @@ body.powerwiki_search .powerwiki__content ul {
     margin-left: 2rem;
   }
 
-  & div.summary {
+  & div.snippet {
     margin: 0 0 1rem 2rem;
 
     &>p:first-child {

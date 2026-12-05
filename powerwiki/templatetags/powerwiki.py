@@ -2,7 +2,7 @@ from django import template
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
-from ..models import HEADLINE_START, HEADLINE_STOP
+from ..models import SNIPPET_START, SNIPPET_STOP
 
 register = template.Library()
 
@@ -14,9 +14,8 @@ def render_wiki(context, page):
 
 
 @register.filter
-def powerwiki_summary(summary):
-    # TODO: Replace this with a properly sanitised cached render on the model
-    escaped = escape(summary)
+def powerwiki_snippet(snippet):
+    escaped = escape(snippet)
     return mark_safe(
-        escaped.replace(HEADLINE_START, "<b>").replace(HEADLINE_STOP, "</b>")
+        escaped.replace(SNIPPET_START, "<b>").replace(SNIPPET_STOP, "</b>")
     )

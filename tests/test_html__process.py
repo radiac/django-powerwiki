@@ -13,10 +13,13 @@ from model_bakery import baker
 
 from powerwiki import constants
 from powerwiki.html import process
-from powerwiki.models import Page, Wiki, WikiUserPermission
+from powerwiki.models import Asset, Page, Wiki, WikiUserPermission
 
 
 def test_process__sample__links_are_updated(wiki, page, asset):
+    # The viewer can read the wiki the assets are in
+    wiki.perm_read = constants.PERM_PUBLIC
+    wiki.save()
     raw = f"""
     <p><a href="/app">example</a></p>
     <p><a href="other">other</a></p>
@@ -114,3 +117,77 @@ def test_process__tags_without_the_link_attribute__ignored(wiki, page):
     result = process(html, wiki=wiki, page=page, user=AnonymousUser())
     assert 'name="top"' in result
     assert "powerwiki__" not in result
+
+
+def _asset_html(slug, name):
+    return f'<p><img src="asset:{slug}:{name}"></p>'
+
+
+def test_process__asset_in_readable_wiki__resolved(wiki, page):
+    public = baker.make(Wiki, slug="open", perm_read=constants.PERM_PUBLIC)
+    asset = baker.make(Asset, wiki=public, name="pic", _create_files=True)
+
+    processed = process(
+        _asset_html("open", "pic"), wiki=wiki, page=page, user=AnonymousUser()
+    )
+
+    (tag,) = BeautifulSoup(processed, "html.parser").find_all("img")
+    assert tag["src"] == asset.file.url
+    assert not tag.has_attr("data-missing")
+
+
+def test_process__asset_in_unreadable_wiki__not_resolved(wiki, page):
+    private = baker.make(Wiki, slug="closed", perm_read=constants.PERM_SU)
+    baker.make(Asset, wiki=private, name="pic", _create_files=True)
+
+    processed = process(
+        _asset_html("closed", "pic"), wiki=wiki, page=page, user=AnonymousUser()
+    )
+
+    (tag,) = BeautifulSoup(processed, "html.parser").find_all("img")
+    # No url for the file, and it looks the same as an asset which doesn't exist
+    assert tag["src"] == ""
+    assert tag.has_attr("data-missing")
+
+
+def test_process__unreadable_wiki_asset__same_as_asset_which_does_not_exist(wiki, page):
+    private = baker.make(Wiki, slug="closed", perm_read=constants.PERM_SU)
+    baker.make(Asset, wiki=private, name="real", _create_files=True)
+
+    def render(name):
+        processed = process(
+            _asset_html("closed", name), wiki=wiki, page=page, user=AnonymousUser()
+        )
+        return BeautifulSoup(processed, "html.parser").find("img").attrs
+
+    real, fake = render("real"), render("fake")
+    assert real.keys() == fake.keys()
+    assert real["src"] == fake["src"] == ""
+
+
+def test_process__asset_in_user_permission_wiki__resolved(wiki, page):
+    user = baker.make(get_user_model())
+    private = baker.make(Wiki, slug="closed", perm_read=constants.PERM_SU)
+    asset = baker.make(Asset, wiki=private, name="pic", _create_files=True)
+    baker.make(WikiUserPermission, wiki=private, user=user)
+
+    processed = process(_asset_html("closed", "pic"), wiki=wiki, page=page, user=user)
+
+    (tag,) = BeautifulSoup(processed, "html.parser").find_all("img")
+    assert tag["src"] == asset.file.url
+
+
+def test_process__assets_in_many_wikis__one_permission_query(wiki, page):
+    user = baker.make(get_user_model())
+    slugs = [f"w{i}" for i in range(10)]
+    for slug in slugs:
+        baker.make(Wiki, slug=slug, perm_read=constants.PERM_SU)
+    html = "".join(_asset_html(slug, "pic") for slug in slugs)
+
+    with CaptureQueriesContext(connection) as ctx:
+        process(html, wiki=wiki, page=page, user=user)
+
+    permission_queries = [
+        q for q in ctx.captured_queries if "powerwiki_wikiuserpermission" in q["sql"]
+    ]
+    assert len(permission_queries) == 1

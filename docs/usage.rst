@@ -21,6 +21,17 @@ Delete a page
 Remove all content from a page and save it to delete it.
 
 
+Backlinks
+---------
+
+At the foot of a page, "N pages link here" lists the pages which link to it. Pages in
+other wikis are included, with the wiki's title, but only if you can read that wiki.
+
+Powerwiki records links when a page is saved, so a link to a page which doesn't exist
+yet will appear as a backlink once that page is created. If backlinks or asset usage
+ever look out of date, rebuild them with the :ref:`wiki_update` command.
+
+
 Syntax
 ======
 
@@ -125,3 +136,19 @@ and for assets::
     :asset:`Using Powerwiki'_
     # becomes
     <a href="asset:using-powerwiki">Using Powerwiki</a>
+
+
+Managing wikis
+==============
+
+Staff can add a wiki from the wiki index. Each wiki navigation then has:
+
+* **Settings** - change wiki settings and permissions
+* **API keys** - create and manage your API keys; see :doc:`api` and :doc:`mcp`.
+
+Superusers and staff can see these, as can normal users who have been granted manage
+permission over the wiki.
+
+Note that by default only staff and superusers can add users to the wiki permissions.
+Managers can only see users already associated with the wiki. If you want managers to
+be able to select from all users on the site, set ``POWERWIKI_LIST_USERS=True``.

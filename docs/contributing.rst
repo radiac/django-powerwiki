@@ -36,6 +36,12 @@ requirements and run it from the project root::
     uv pip install nanodjango django-style
     nanodjango run examples/example.py
 
+This example uses sqlite. To try it with PostgreSQL start the database in
+``examples/compose.yml`` with Docker, then run ``examples/example_postgres.py``
+instead::
+
+    docker compose -f examples/compose.yml up -d
+    nanodjango run examples/example_postgres.py
 
 
 Static assets
@@ -60,11 +66,3 @@ Use ``pytest`` to run the tests in your virtual environment::
   pytest
 
 These will also generate a ``coverage`` HTML report.
-
-
-Roadmap
-=======
-
-* Views for wiki admin and access management
-* Support for history and diffing
-* Migration tools for moving from other wikis

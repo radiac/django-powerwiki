@@ -241,7 +241,11 @@ def _search_common(request, form, extra_context):
     if form.is_valid():
         query = form.cleaned_data["q"]
         wikis = form.cleaned_data["active_wikis"] | form.cleaned_data["archived_wikis"]
-        pages = models.Page.objects.filter(wiki__in=wikis).search(query)
+        pages = (
+            models.Page.objects.filter(wiki__in=wikis)
+            .select_related("wiki")
+            .search(query)
+        )
     else:
         pages = []
         query = ""
@@ -466,14 +470,16 @@ def wiki_settings(request, wiki, wiki_slug):
     """
     if request.method == "POST":
         form = forms.WikiForm(request.POST, request.FILES, instance=wiki)
-        formset = forms.WikiUserPermissionFormSet(request.POST, instance=wiki)
+        formset = forms.wiki_user_permission_formset_factory(
+            wiki, request.user, request.POST
+        )
         if form.is_valid() and formset.is_valid():
             form.save()
             formset.save()
             return redirect(wiki.get_absolute_url())
     else:
         form = forms.WikiForm(instance=wiki)
-        formset = forms.WikiUserPermissionFormSet(instance=wiki)
+        formset = forms.wiki_user_permission_formset_factory(wiki, request.user)
 
     settings_url = reverse_to_page("powerwiki:wiki-settings", wiki_slug)
     return render(

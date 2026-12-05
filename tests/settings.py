@@ -107,3 +107,10 @@ MEDIA_ROOT = os.path.join(BASE_DIR, "test_media")
 MEDIA_URL = "/media/"
 
 STATIC_URL = "/static/"
+
+
+# model_bakery doesn't know about powerwiki's own fields
+BAKER_CUSTOM_FIELDS_GEN = {
+    "powerwiki.fields.LowercaseSlugField": "model_bakery.random_gen.gen_slug",
+    "powerwiki.fields.LowercaseCharField": "model_bakery.random_gen.gen_string",
+}

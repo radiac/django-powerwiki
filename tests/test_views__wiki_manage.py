@@ -354,3 +354,164 @@ def test_show__non_manager__no_settings_link(client, wiki, user):
 def test_show__anonymous__no_settings_link(client, wiki):
     response = client.get(reverse("powerwiki:page", args=[wiki.slug]))
     assert settings_url(wiki) not in response.content.decode()
+
+
+#
+# Settings: who can be given access
+#
+
+
+def offered_users(response):
+    """
+    The users offered by the settings form's user dropdown
+    """
+    return set(response.context["formset"].forms[0].fields["user"].queryset)
+
+
+@pytest.fixture
+def manager(db, wiki):
+    """A user who is not staff, who can manage the wiki"""
+    manager = baker.make(User)
+    baker.make(WikiUserPermission, wiki=wiki, user=manager, can_manage=True)
+    return manager
+
+
+def test_settings__staff__offered_every_user(client, wiki, staff, user):
+    client.force_login(staff)
+    wiki.perm_manage = constants.PERM_STAFF
+    wiki.save()
+    assert user in offered_users(client.get(settings_url(wiki)))
+
+
+def test_settings__superuser__offered_every_user(client, wiki, superuser, user):
+    client.force_login(superuser)
+    assert user in offered_users(client.get(settings_url(wiki)))
+
+
+def test_settings__manager__offered_only_users_with_access(
+    client, wiki, manager, staff, superuser, user
+):
+    granted = baker.make(User)
+    baker.make(WikiUserPermission, wiki=wiki, user=granted)
+    other_wiki = baker.make(Wiki, slug="other")
+    elsewhere = baker.make(User)
+    baker.make(WikiUserPermission, wiki=other_wiki, user=elsewhere)
+
+    client.force_login(manager)
+    offered = offered_users(client.get(settings_url(wiki)))
+
+    assert offered == {manager, granted, staff, superuser}
+    assert user not in offered
+    assert elsewhere not in offered
+
+
+def test_settings__manager__list_users__offered_every_user(
+    client, wiki, manager, user, settings
+):
+    settings.POWERWIKI_LIST_USERS = True
+    client.force_login(manager)
+    assert user in offered_users(client.get(settings_url(wiki)))
+
+
+def test_settings__manager__list_users__can_grant_access_to_any_user(
+    client, wiki, manager, user, settings
+):
+    settings.POWERWIKI_LIST_USERS = True
+    client.force_login(manager)
+    response = client.post(
+        settings_url(wiki),
+        {
+            **wiki_data(wiki),
+            **formset_data(rows=[{"user": user.pk, "can_edit": "on"}]),
+        },
+    )
+    assert response.status_code == 302
+    assert WikiUserPermission.objects.get(wiki=wiki, user=user).can_edit is True
+
+
+def test_settings__manager__user_dropdown_has_no_duplicates(
+    client, wiki, manager, staff
+):
+    """A staff user with an explicit grant is still only listed once"""
+    baker.make(WikiUserPermission, wiki=wiki, user=staff)
+    client.force_login(manager)
+    queryset = (
+        client.get(settings_url(wiki))
+        .context["formset"]
+        .forms[0]
+        .fields["user"]
+        .queryset
+    )
+    assert list(queryset).count(staff) == 1
+
+
+def test_settings__manager__cannot_grant_access_to_other_users(
+    client, wiki, manager, user
+):
+    client.force_login(manager)
+    response = client.post(
+        settings_url(wiki),
+        {
+            **wiki_data(wiki),
+            **formset_data(rows=[{"user": user.pk, "can_edit": "on"}]),
+        },
+    )
+    assert response.status_code == 200
+    assert not WikiUserPermission.objects.filter(wiki=wiki, user=user).exists()
+
+
+def test_settings__manager__can_grant_access_to_staff(client, wiki, manager, staff):
+    client.force_login(manager)
+    response = client.post(
+        settings_url(wiki),
+        {
+            **wiki_data(wiki),
+            **formset_data(rows=[{"user": staff.pk, "can_edit": "on"}]),
+        },
+    )
+    assert response.status_code == 302
+    assert WikiUserPermission.objects.get(wiki=wiki, user=staff).can_edit is True
+
+
+def test_settings__manager__can_change_and_remove_existing_grants(
+    client, wiki, manager
+):
+    granted = baker.make(User)
+    perm = baker.make(WikiUserPermission, wiki=wiki, user=granted)
+    own = WikiUserPermission.objects.get(wiki=wiki, user=manager)
+    client.force_login(manager)
+
+    response = client.post(
+        settings_url(wiki),
+        {
+            **wiki_data(wiki),
+            **formset_data(
+                rows=[
+                    {
+                        "id": own.pk,
+                        "wiki": wiki.pk,
+                        "user": manager.pk,
+                        "can_manage": "on",
+                    },
+                    {
+                        "id": perm.pk,
+                        "wiki": wiki.pk,
+                        "user": granted.pk,
+                        "can_edit": "on",
+                    },
+                ],
+                initial=2,
+            ),
+        },
+    )
+    assert response.status_code == 302
+    perm.refresh_from_db()
+    assert perm.can_edit is True
+
+
+def test_settings__manager__page_does_not_list_other_usernames(
+    client, wiki, manager, user
+):
+    client.force_login(manager)
+    response = client.get(settings_url(wiki))
+    assert user.get_username() not in response.text

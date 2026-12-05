@@ -1,12 +1,13 @@
 """
 Page search without Postgres: every term must match the title or content, and each
-result gets a summary with the first match highlighted
+result gets a snippet with the first match highlighted
 """
 
 import pytest
+from django.db import models
 from model_bakery import baker
 
-from powerwiki.models import HEADLINE_START, HEADLINE_STOP, Page
+from powerwiki.models import SNIPPET_START, SNIPPET_STOP, Page
 
 
 @pytest.fixture
@@ -69,39 +70,116 @@ def test_search__can_be_filtered_first(pages, wiki):
     assert other.path not in paths(Page.objects.filter(wiki=wiki).search("fox"))
 
 
-def test_summary__highlights_first_match(pages):
+def test_snippet__highlights_first_match(pages):
     (page,) = [p for p in Page.objects.search("lazy") if p.path == "both"]
-    assert f"the {HEADLINE_START}lazy{HEADLINE_STOP} dog" in page.summary
+    assert f"the {SNIPPET_START}lazy{SNIPPET_STOP} dog" in page.snippet
 
 
-def test_summary__preserves_original_case(pages):
+def test_snippet__preserves_original_case(pages):
     (page,) = [p for p in Page.objects.search("QUICK") if p.path == "both"]
-    assert f"{HEADLINE_START}quick{HEADLINE_STOP}" in page.summary
+    assert f"{SNIPPET_START}quick{SNIPPET_STOP}" in page.snippet
 
 
-def test_summary__earliest_of_several_terms_is_highlighted(pages):
+def test_snippet__earliest_of_several_terms_is_highlighted(pages):
     (page,) = Page.objects.search("dog quick")
-    assert f"{HEADLINE_START}quick{HEADLINE_STOP}" in page.summary
-    assert f"{HEADLINE_START}dog{HEADLINE_STOP}" not in page.summary
+    assert f"{SNIPPET_START}quick{SNIPPET_STOP}" in page.snippet
+    assert f"{SNIPPET_START}dog{SNIPPET_STOP}" not in page.snippet
 
 
-def test_summary__match_in_title_only__start_of_content(pages):
+def test_snippet__match_in_title_only__start_of_content(pages):
     (page,) = [p for p in Page.objects.search("hunting") if p.path == "title"]
-    assert page.summary == "Unrelated"
-    assert HEADLINE_START not in page.summary
+    assert page.snippet == "Unrelated"
+    assert SNIPPET_START not in page.snippet
 
 
-def test_summary__long_content__snippet_is_trimmed(wiki):
+def test_snippet__long_content__snippet_is_trimmed(wiki):
     content = "x" * 300 + " needle " + "y" * 300
     baker.make(Page, wiki=wiki, path="long", title="Long", content=content)
     (page,) = Page.objects.search("needle")
-    assert page.summary.startswith("...")
-    assert page.summary.endswith("...")
-    assert f"{HEADLINE_START}needle{HEADLINE_STOP}" in page.summary
-    assert len(page.summary) < 300
+    assert page.snippet.startswith("...")
+    assert page.snippet.endswith("...")
+    assert f"{SNIPPET_START}needle{SNIPPET_STOP}" in page.snippet
+    assert len(page.snippet) < 300
 
 
-def test_summary__long_content_no_content_match__truncated(wiki):
+def test_snippet__long_content_no_content_match__truncated(wiki):
     baker.make(Page, wiki=wiki, path="long", title="Needle", content="z" * 500)
     (page,) = Page.objects.search("needle")
-    assert page.summary == "z" * 200 + "..."
+    assert page.snippet == "z" * 200 + "..."
+
+
+def test_search__ordered__title_matches_first_then_path(wiki):
+    baker.make(Page, wiki=wiki, path="a", title="Other", content="fox")
+    baker.make(Page, wiki=wiki, path="z", title="Fox", content="x")
+    baker.make(Page, wiki=wiki, path="b", title="Other", content="fox")
+    assert [p.path for p in Page.objects.search("fox")] == ["z", "a", "b"]
+
+
+def test_search__sliced__summaries_only_built_for_rows_returned(wiki, monkeypatch):
+    for i in range(5):
+        baker.make(Page, wiki=wiki, path=f"p{i}", title="T", content="fox")
+    built = []
+    original = Page.get_search_snippet
+    monkeypatch.setattr(
+        Page,
+        "get_search_snippet",
+        lambda self, terms: built.append(self.path) or original(self, terms),
+    )
+    results = list(Page.objects.search("fox")[1:3])
+    assert [p.path for p in results] == ["p1", "p2"]
+    assert built == ["p1", "p2"]
+    assert all(SNIPPET_START in p.snippet for p in results)
+
+
+#
+# SearchResults
+#
+
+
+def test_results__is_sequence_of_pages__len_bool_iter_index(pages):
+    results = Page.objects.search("fox")
+    assert len(results) == 2
+    assert bool(results)
+    assert [p.path for p in results] == ["title", "both"]
+    assert results[0].path == results.queryset[0].path
+    assert results[0].snippet is not None
+
+
+def test_results__no_match__falsy_and_empty(pages):
+    results = Page.objects.search("zebra")
+    assert not results
+    assert len(results) == 0
+    assert list(results) == []
+
+
+def test_results__len__does_not_load_pages(pages, django_assert_num_queries):
+    results = Page.objects.search("fox")
+    with django_assert_num_queries(1):
+        assert len(results) == 2
+        assert len(results) == 2
+
+
+def test_results__queryset__can_be_refined_then_given_snippets(wiki, pages):
+    results = (
+        Page.objects.search("fox").queryset.filter(path="both").add_snippets("fox")
+    )
+    (page,) = results
+    assert f"{SNIPPET_START}fox{SNIPPET_STOP}" in page.snippet
+
+
+def test_search__no_snippets__returns_plain_queryset(wiki, pages):
+    results = Page.objects.search("fox", snippets=False)
+    assert isinstance(results, models.QuerySet)
+    assert [p.path for p in results] == ["title", "both"]
+    assert not hasattr(results[0], "snippet")
+
+
+def test_search__no_snippets__empty_query__returns_empty_queryset(wiki, pages):
+    results = Page.objects.search("  ", snippets=False)
+    assert isinstance(results, models.QuerySet)
+    assert list(results) == []
+
+
+def test_add_snippets__without_query__no_snippets_added(wiki, pages):
+    (page,) = Page.objects.filter(path="both").add_snippets()
+    assert not hasattr(page, "snippet")

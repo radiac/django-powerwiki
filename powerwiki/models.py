@@ -19,7 +19,7 @@ from django.db import models
 from django.utils.functional import cached_property
 from django.utils.html import mark_safe
 
-from . import app_settings, constants, utils
+from . import app_settings, constants, fields, utils
 from .markup.loader import engine_field_choices, get_engine, load_engines
 
 if "django.contrib.postgres" in settings.INSTALLED_APPS:
@@ -33,10 +33,9 @@ if "django.contrib.postgres" in settings.INSTALLED_APPS:
 #  Preload engines
 load_engines()
 
-# Unique strings for headline marking
-# TODO: This is a hacky solution; replace with on-save rendering, bleaching and caching
-HEADLINE_START = "[[pw:hl:start]]"
-HEADLINE_STOP = "[[pw:hl:stop]]"
+# Unique strings for marking the match in a search snippet
+SNIPPET_START = "[[pw:hl:start]]"
+SNIPPET_STOP = "[[pw:hl:stop]]"
 
 
 class WikiQuerySet(models.QuerySet):
@@ -86,7 +85,7 @@ class Wiki(models.Model):
         max_length=255,
         help_text="Title of the wiki",
     )
-    slug = models.SlugField(
+    slug = fields.LowercaseSlugField(
         unique=True,
         help_text="Slug for the wiki",
     )
@@ -239,7 +238,9 @@ class Wiki(models.Model):
             for path_fragment in page_path.split("/"):
                 path = path_root + path_fragment
                 try:
-                    crumb = Page.objects.get(wiki=self, path=path)
+                    crumb = Page.objects.select_related("wiki").get(
+                        wiki=self, path=path
+                    )
                     breadcrumbs.append(
                         {
                             "title": crumb.full_title(),
@@ -280,6 +281,13 @@ class WikiUserPermission(models.Model):
     can_manage = models.BooleanField(
         default=False, help_text="User can manage wiki settings"
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "wiki"], name="powerwiki_unique_user_wiki_permission"
+            )
+        ]
 
 
 class ApiKey(models.Model):
@@ -360,25 +368,111 @@ class WikiApiPermission(models.Model):
     )
 
     class Meta:
-        unique_together = ("api_key", "wiki")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["api_key", "wiki"], name="powerwiki_unique_key_wiki_permission"
+            )
+        ]
+
+
+class SearchResults:
+    """
+    Search results container that acts like a queryset of Pages
+
+    Postgres will already have a ``snippet`` showing the context of the matches, but
+    sqlite won't. This ensures every Page has a snippet.
+    """
+
+    def __init__(self, queryset, terms: list[str] | None = None):
+        """
+        Args:
+            queryset: the matching pages, in order
+            terms: the search terms to build snippets from. Not needed if the queryset
+                already provides a ``snippet`` annotation, as it does on postgres.
+
+        Use ``PageQuerySet.add_snippets()`` to create one from a queryset.
+        """
+        self.queryset = queryset
+        self.terms = terms
+        self._count = None
+
+    def add_snippets(self, pages):
+        """
+        Add snippets to the pages fetched from ``queryset``, and return them
+        """
+        if self.terms:
+            for page in pages:
+                page.snippet = page.get_search_snippet(self.terms)
+        return pages
+
+    def __iter__(self):
+        return iter(self.add_snippets(list(self.queryset)))
+
+    def __getitem__(self, key):
+        if isinstance(key, slice):
+            return self.add_snippets(list(self.queryset[key]))
+        return self.add_snippets([self.queryset[key]])[0]
+
+    def __len__(self):
+        if self._count is None:
+            self._count = self.queryset.count()
+        return self._count
+
+    def __bool__(self):
+        return self.queryset.exists()
 
 
 class PageQuerySet(models.QuerySet):
-    def search(self, query: str):
+    def add_snippets(
+        self, query: str | None = None, terms: list[str] | None = None
+    ) -> SearchResults:
+        """
+        Turn a queryset of pages into SearchResults to ensure snippets on non-postgres
+
+        Args:
+            query: the search query to build snippets from; or
+            terms: the search terms, if the query was already split
+        """
+        if "django.contrib.postgres" in settings.INSTALLED_APPS:
+            # Postgres adds the snippet to the queryset
+            terms = None
+        elif terms is None and query is not None:
+            terms = [t for t in query.split() if t]
+        return SearchResults(self, terms)
+
+    def search(self, query: str, snippets: bool = True) -> SearchResults | PageQuerySet:
+        """
+        Find pages matching the query, best match first
+
+        By default, this calls ``self.add_snippets`` at the end. Pass ``snippets=False``
+        to get the plain queryset instead.
+        """
         # Plain field search
         if "django.contrib.postgres" not in settings.INSTALLED_APPS:
             terms = [t for t in query.split() if t]
             if not terms:
-                return []
+                results = self.none()
+                return results.add_snippets(query, terms) if snippets else results
             # Each term must appear in title or content (AND across terms, OR across
             # fields)
             q = models.Q()
+            title_match = models.Q()
             for term in terms:
                 q &= models.Q(title__icontains=term) | models.Q(content__icontains=term)
-            results = list(self.filter(q))
-            for page in results:
-                page.summary = page.get_search_summary(terms)
-            return results
+                title_match |= models.Q(title__icontains=term)
+            results = (
+                self.filter(q)
+                # Pages with a term in the title first, then a stable order for paging
+                .annotate(
+                    title_match=models.Case(
+                        models.When(title_match, then=0),
+                        default=1,
+                        output_field=models.IntegerField(),
+                    )
+                )
+                .order_by("title_match", "path", "pk")
+            )
+            return results.add_snippets(query, terms) if snippets else results
 
         # Postgres full text search
         search_vector = SearchVector("title", weight="A") + SearchVector(
@@ -386,26 +480,25 @@ class PageQuerySet(models.QuerySet):
         )
         search_query = SearchQuery(query)
 
-        # TODO: We should get headlines from a cached rendered page.
-        # We can then drop start_sel and stop_sel, and the powerwiki_headline filter
-        search_headline = SearchHeadline(
+        search_snippet = SearchHeadline(
             "content",
             search_query,
             min_words=30,
             max_words=100,
-            start_sel=HEADLINE_START,
-            stop_sel=HEADLINE_STOP,
+            start_sel=SNIPPET_START,
+            stop_sel=SNIPPET_STOP,
         )
 
-        return (
+        results = (
             self.annotate(
                 search=search_vector,
                 rank=SearchRank(search_vector, search_query),
-                summary=search_headline,
+                snippet=search_snippet,
             )
             .filter(search=search_query)  # .filter(rank__gte=0.3)
-            .order_by("-rank")
+            .order_by("-rank", "pk")
         )
+        return results.add_snippets(query) if snippets else results
 
 
 class Page(models.Model):
@@ -418,7 +511,7 @@ class Page(models.Model):
         max_length=255,
         help_text="Title of the page",
     )
-    path = models.CharField(
+    path = fields.LowercaseCharField(
         max_length=100,
         validators=[
             RegexValidator(
@@ -502,9 +595,9 @@ class Page(models.Model):
     def gen_breadcrumbs(self):
         return self.wiki.gen_breadcrumbs(self.path)
 
-    def get_search_summary(self, terms: list[str]) -> str:
+    def get_search_snippet(self, terms: list[str]) -> str:
         """
-        Build a summary for a search - a snippet of the content around the first match
+        Build a snippet for a search - the content around the first match
 
         Used by non-postgres search
         """
@@ -536,9 +629,9 @@ class Page(models.Model):
         if match_pos != -1:
             snippet = (
                 snippet[:match_pos]
-                + HEADLINE_START
+                + SNIPPET_START
                 + snippet[match_pos : match_pos + len(matched_term)]
-                + HEADLINE_STOP
+                + SNIPPET_STOP
                 + snippet[match_pos + len(matched_term) :]
             )
         return snippet
@@ -601,7 +694,7 @@ class Asset(models.Model):
     """
 
     wiki = models.ForeignKey(Wiki, related_name="assets", on_delete=models.CASCADE)
-    name = models.SlugField(help_text="Internal name for the asset")
+    name = fields.LowercaseSlugField(help_text="Internal name for the asset")
     file = models.FileField(upload_to=asset_upload_to)
     pages = models.ManyToManyField(
         "Page",

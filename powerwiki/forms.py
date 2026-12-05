@@ -1,8 +1,11 @@
 from django import forms
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 from django.forms import inlineformset_factory
 from fancy_formset import FancyInlineFormSet
 
+from . import app_settings
 from .models import ApiKey, Asset, Page, Wiki, WikiApiPermission, WikiUserPermission
 
 
@@ -90,14 +93,39 @@ class WikiCreateForm(WikiForm):
         fields = [f for f in WikiForm.Meta.fields if f != "perm_manage"]
 
 
+class WikiUserPermissionForm(forms.ModelForm):
+    class Meta:
+        model = WikiUserPermission
+        fields = ["user", "can_edit", "can_manage"]
+
+    def __init__(self, *args, users, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["user"].queryset = users
+
+
 WikiUserPermissionFormSet = inlineformset_factory(
     Wiki,
     WikiUserPermission,
     formset=FancyInlineFormSet,
-    fields=["user", "can_edit", "can_manage"],
+    form=WikiUserPermissionForm,
     extra=1,
     can_delete=True,
 )
+
+
+def wiki_user_permission_formset_factory(wiki, manager, data=None):
+    """
+    Build the formset for per-user access to a wiki
+    """
+    # If the user isn't staff and LIST_USERS isn't True, limit the users they can see
+    users = get_user_model().objects.all()
+    if not (app_settings.LIST_USERS or manager.is_staff or manager.is_superuser):
+        users = users.filter(
+            Q(is_staff=True)
+            | Q(is_superuser=True)
+            | Q(pk__in=wiki.user_permissions.values("user"))
+        )
+    return WikiUserPermissionFormSet(data, instance=wiki, form_kwargs={"users": users})
 
 
 class ApiKeyForm(forms.Form):

@@ -2,7 +2,7 @@
 Installation
 ============
 
-#. Install ``django-powerwiki`` (currently only on github)::
+#. Install ``django-powerwiki`` from `PyPI <https://pypi.org/project/django-powerwiki/>`_::
 
     pip install django-powerwiki
 
@@ -91,6 +91,23 @@ Configuration
         POWERWIKI_MCP = True
 
 
+``POWERWIKI_LIST_USERS``
+    Tells powerwiki if it's ok to list all system users.
+
+    This is used to determine who a wiki manager can see in the user dropdown.
+
+    If ``False``, staff and superusers can choose from every user, but wiki managers
+    can only choose from users who already have an explicit grant on that wiki.
+    Use this when you don't want non-staff managers to know who else is on the system.
+
+    If ``True``, managers can choose from every user on the site. Use this when you
+    are happy for managers to know everyone on the system.
+
+    Default::
+
+        POWERWIKI_LIST_USERS = False
+
+
 ``POWERWIKI_PERM_INDEX``
     Permission for who can see the wiki index page in multiple wiki mode.
 
@@ -125,6 +142,18 @@ Configuration
             ("a", "href"),
             ("img", "src"),
         ]
+
+
+``POWERWIKI_LINK_TAG_CONTAINERS``
+    If the tags substituted by ``POWERWIKI_LINK_TAGS`` are empty, these are the tags
+    which get the target page title as the link body.
+
+    For example: ``<a href="some/page"></a>`` becomes
+    ``<a href="/wiki/some/page/">Some Page</a>``.
+
+    Default::
+
+        POWERWIKI_LINK_TAG_CONTAINERS = ["a"]
 
 
 ``POWERWIKI_MARKUP_ENGINES``

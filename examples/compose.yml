@@ -1,0 +1,19 @@
+# A PostgreSQL database for examples/example_postgres.py, to try powerwiki's full text search
+#
+#   docker compose -f examples/compose.yml up -d
+#   nanodjango run examples/example_postgres.py
+#
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: powerwiki
+      POSTGRES_USER: powerwiki
+      POSTGRES_PASSWORD: powerwiki
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  postgres-data:

@@ -13,9 +13,9 @@
         </div>
         {% include "powerwiki/includes/breadcrumbs.html" with breadcrumbs=page.gen_breadcrumbs link_last=True %}
 
-        {% if page.summary %}
-          <div class="summary">
-            {{ page.summary|powerwiki_summary }}
+        {% if page.snippet %}
+          <div class="snippet">
+            {{ page.snippet|powerwiki_snippet }}
           </div>
         {% endif %}
       </li>

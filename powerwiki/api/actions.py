@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from bs4 import BeautifulSoup
 
 from .. import app_settings
-from ..models import HEADLINE_START, HEADLINE_STOP, Page, Wiki
+from ..models import SNIPPET_START, SNIPPET_STOP, Page, Wiki
 
 
 def get_wiki(wiki_slug, api_key, require_write=False):
@@ -142,8 +142,8 @@ def action_search(
                 "wiki_title": p.wiki.title,
                 "path": p.path,
                 "title": p.title,
-                "snippet": p.summary.replace(HEADLINE_START, "").replace(
-                    HEADLINE_STOP, ""
+                "snippet": p.snippet.replace(SNIPPET_START, "").replace(
+                    SNIPPET_STOP, ""
                 ),
             }
             for p in pages[:limit]
@@ -185,7 +185,7 @@ def action_get_page(
     )
 
     data = {
-        "wiki_slug": wiki_slug,
+        "wiki_slug": wiki.slug,
         "path": page.path,
         "title": page.title,
         "markup_engine": page.markup_engine,

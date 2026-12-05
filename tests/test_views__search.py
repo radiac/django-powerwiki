@@ -1,6 +1,8 @@
 import re
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from powerwiki.models import Page
@@ -59,3 +61,24 @@ def test_search_all__form__filter_is_in_details_element(client, searchable):
     assert "<summary" in match.group(1)
     assert "id_active_wikis" in match.group(1)
     assert "id_archived_wikis" in match.group(1)
+
+
+def wiki_selects(queries):
+    return [q for q in queries if 'FROM "powerwiki_wiki"' in q["sql"]]
+
+
+def test_search_all__many_results__wiki_is_not_fetched_per_result(client, searchable):
+    url = reverse("powerwiki:search")
+
+    with CaptureQueriesContext(connection) as one:
+        client.get(url, {"q": "findable"})
+
+    for i in range(4):
+        Page.objects.create(
+            wiki=searchable, path=f"more{i}", title="More", content="Findable"
+        )
+    with CaptureQueriesContext(connection) as many:
+        response = client.get(url, {"q": "findable"})
+
+    assert len(results_breadcrumbs(response.content.decode())) == 5
+    assert len(wiki_selects(many)) == len(wiki_selects(one))

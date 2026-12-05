@@ -22,6 +22,9 @@ class PowerwikiSettings(AppSettings):
     # If True, enable the MCP server and the pages where users manage their API keys
     MCP = True
 
+    # If True, allow managers to see all users on the site
+    LIST_USERS = False
+
     # Permissions for who can see the wiki index (list of wikis)
     # Users will only see those wikis which they have access to
     PERM_INDEX = constants.PERM_PUBLIC

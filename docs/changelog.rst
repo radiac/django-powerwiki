@@ -33,18 +33,24 @@ Changes:
 * Page titles in ``[[index:]]`` listings are escaped.
 * reStructuredText no longer allows the ``raw`` and ``include`` directives
 * Removed zip import
+* Wiki slugs, page paths and asset names are always lower case
 
 Bugfix:
 
 * Fixed a permission check when determining which wikis a user can read
 * Fixed saving an empty new page
 * reStructuredText errors are shown on the page instead of causing a server error
-* Links and index listings no longer crash on tags without a link, such as an anchor
-  with no ``href``
+* Links and index listings no longer crash on tags without a link
+* Assets in wikis the viewer cannot read are no longer accessible from other wikis
 
 
 Upgrading
 ~~~~~~~~~
+
+* This release lowercases wiki slugs, page paths and asset names, and the migration will
+  apply this to existing records. If you have two which would clash when lowercased, the
+  migration will stop, and you will need to rename them manually to avoid the collision,
+  before running the migration again.
 
 * Powerwiki now has a REST API by default. Set ``POWERWIKI_API = False`` to turn it off.
 
@@ -73,7 +79,7 @@ Upgrading
      migration will stop and list them without changing anything. This can happen if you
      change the path of one of your engines as part of this upgrade.
 
-     If that happens you will need to rewrite those values by hand first, eg:
+     If that happens you will need to rewrite those values by hand first, eg::
 
         python manage.py shell -c "
         from powerwiki.models import Page, Wiki

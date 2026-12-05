@@ -7,6 +7,10 @@ A wiki system for Django 5.2+ on Python 3.11+.
 * Project site: https://radiac.net/projects/django-powerwiki/
 * Documentation: https://django-powerwiki.readthedocs.io/en/latest/
 * Source code: https://github.com/radiac/django-powerwiki
+* PyPI: https://pypi.org/project/django-powerwiki/
+
+.. image:: https://img.shields.io/pypi/v/django-powerwiki.svg
+    :target: https://pypi.org/project/django-powerwiki/
 
 .. image:: https://github.com/radiac/django-powerwiki/actions/workflows/ci.yml/badge.svg
     :target: https://github.com/radiac/django-powerwiki/actions/workflows/ci.yml
