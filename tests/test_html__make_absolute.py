@@ -5,8 +5,8 @@ Making links and media in rendered html absolute
 from django.contrib.auth.models import AnonymousUser
 from model_bakery import baker
 
-from powerwiki.html import make_absolute
-from powerwiki.models import Asset, Page
+from django_powerwiki.html import make_absolute
+from django_powerwiki.models import Asset, Page
 
 
 BASE = "https://example.com/"

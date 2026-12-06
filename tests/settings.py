@@ -39,7 +39,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django_fancy_formset",
-    "powerwiki",
+    "django_powerwiki",
 ]
 
 MIDDLEWARE = [
@@ -111,6 +111,6 @@ STATIC_URL = "/static/"
 
 # model_bakery doesn't know about powerwiki's own fields
 BAKER_CUSTOM_FIELDS_GEN = {
-    "powerwiki.fields.LowercaseSlugField": "model_bakery.random_gen.gen_slug",
-    "powerwiki.fields.LowercaseCharField": "model_bakery.random_gen.gen_string",
+    "django_powerwiki.fields.LowercaseSlugField": "model_bakery.random_gen.gen_slug",
+    "django_powerwiki.fields.LowercaseCharField": "model_bakery.random_gen.gen_string",
 }

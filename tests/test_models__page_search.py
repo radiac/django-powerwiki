@@ -7,7 +7,7 @@ import pytest
 from django.db import models
 from model_bakery import baker
 
-from powerwiki.models import SNIPPET_START, SNIPPET_STOP, Page
+from django_powerwiki.models import SNIPPET_START, SNIPPET_STOP, Page
 
 
 @pytest.fixture

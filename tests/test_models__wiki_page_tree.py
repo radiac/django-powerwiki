@@ -4,7 +4,7 @@ Wiki.page_tree
 
 from model_bakery import baker
 
-from powerwiki.models import Page, Wiki
+from django_powerwiki.models import Page, Wiki
 
 
 def make_pages(wiki, *paths):

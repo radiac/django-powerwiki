@@ -5,13 +5,13 @@ Markup engine settings: a dict of names to engine paths, validated when used
 import pytest
 from django.core.exceptions import ImproperlyConfigured
 
-from powerwiki import app_settings
-from powerwiki.markup import loader
-from powerwiki.markup.base import MarkupEngine
-from powerwiki.markup.html import Html
-from powerwiki.markup.md import Markdown
-from powerwiki.markup.plain import PlainText
-from powerwiki.markup.rest import RestructuredText
+from django_powerwiki import app_settings
+from django_powerwiki.markup import loader
+from django_powerwiki.markup.base import MarkupEngine
+from django_powerwiki.markup.html import Html
+from django_powerwiki.markup.md import Markdown
+from django_powerwiki.markup.plain import PlainText
+from django_powerwiki.markup.rest import RestructuredText
 
 
 class Shout(MarkupEngine):
@@ -37,10 +37,10 @@ def engines():
 
 def test_engines__default_is_a_dict_of_names():
     assert app_settings.MARKUP_ENGINES == {
-        "markdown": "powerwiki.markup.md.Markdown",
-        "restructuredtext": "powerwiki.markup.rest.RestructuredText",
-        "plain": "powerwiki.markup.plain.PlainText",
-        "html": "powerwiki.markup.html.Html",
+        "markdown": "django_powerwiki.markup.md.Markdown",
+        "restructuredtext": "django_powerwiki.markup.rest.RestructuredText",
+        "plain": "django_powerwiki.markup.plain.PlainText",
+        "html": "django_powerwiki.markup.html.Html",
     }
 
 
@@ -51,9 +51,9 @@ def test_engines__default_engine_is_markdown():
 @pytest.mark.parametrize(
     "value",
     [
-        ["powerwiki.markup.md.Markdown"],
-        ("powerwiki.markup.md.Markdown",),
-        "powerwiki.markup.md.Markdown",
+        ["django_powerwiki.markup.md.Markdown"],
+        ("django_powerwiki.markup.md.Markdown",),
+        "django_powerwiki.markup.md.Markdown",
         True,
     ],
 )
@@ -70,14 +70,16 @@ def test_engines__empty__raises(settings):
 
 
 def test_engines__default_not_in_engines__raises(settings):
-    settings.POWERWIKI_MARKUP_ENGINES = {"plain": "powerwiki.markup.plain.PlainText"}
+    settings.POWERWIKI_MARKUP_ENGINES = {
+        "plain": "django_powerwiki.markup.plain.PlainText"
+    }
     with pytest.raises(ImproperlyConfigured, match="POWERWIKI_MARKUP_ENGINE_DEFAULT"):
         app_settings.MARKUP_ENGINE_DEFAULT
 
 
 def test_engines__default_given_as_a_path__raises(settings):
     """The old style isn't accepted - the default is a name"""
-    settings.POWERWIKI_MARKUP_ENGINE_DEFAULT = "powerwiki.markup.md.Markdown"
+    settings.POWERWIKI_MARKUP_ENGINE_DEFAULT = "django_powerwiki.markup.md.Markdown"
     with pytest.raises(ImproperlyConfigured, match="POWERWIKI_MARKUP_ENGINE_DEFAULT"):
         app_settings.MARKUP_ENGINE_DEFAULT
 
@@ -85,7 +87,7 @@ def test_engines__default_given_as_a_path__raises(settings):
 def test_engines__custom_default(settings):
     settings.POWERWIKI_MARKUP_ENGINES = {
         "shout": SHOUT,
-        "markdown": "powerwiki.markup.md.Markdown",
+        "markdown": "django_powerwiki.markup.md.Markdown",
     }
     settings.POWERWIKI_MARKUP_ENGINE_DEFAULT = "shout"
     assert app_settings.MARKUP_ENGINE_DEFAULT == "shout"
@@ -105,7 +107,7 @@ def test_loader__unknown_engine__raises():
 
 def test_loader__path_is_not_a_name():
     with pytest.raises(ValueError):
-        loader.get_engine("powerwiki.markup.md.Markdown")
+        loader.get_engine("django_powerwiki.markup.md.Markdown")
 
 
 def test_loader__choices_are_names_and_labels():

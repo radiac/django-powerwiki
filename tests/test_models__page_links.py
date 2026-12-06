@@ -7,8 +7,8 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from model_bakery import baker
 
-from powerwiki import app_settings, constants
-from powerwiki.models import Page, Wiki
+from django_powerwiki import app_settings, constants
+from django_powerwiki.models import Page, Wiki
 
 
 @pytest.fixture

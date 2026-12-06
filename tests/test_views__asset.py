@@ -7,8 +7,8 @@ from django.contrib.auth import get_user_model
 from django.urls import resolve, reverse
 from model_bakery import baker
 
-from powerwiki import constants
-from powerwiki.models import Asset, Page, Wiki, WikiUserPermission
+from django_powerwiki import constants
+from django_powerwiki.models import Asset, Page, Wiki, WikiUserPermission
 
 
 @pytest.fixture

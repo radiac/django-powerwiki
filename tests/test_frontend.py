@@ -6,7 +6,7 @@ import pytest
 from django.contrib.staticfiles import finders
 from django.urls import reverse
 
-from powerwiki.models import Page
+from django_powerwiki.models import Page
 
 
 @pytest.fixture

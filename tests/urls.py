@@ -18,5 +18,5 @@ from django.urls import include, path
 
 
 urlpatterns = [
-    path("wiki/", include("powerwiki.urls", namespace="powerwiki")),
+    path("wiki/", include("django_powerwiki.urls", namespace="powerwiki")),
 ]

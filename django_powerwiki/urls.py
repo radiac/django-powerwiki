@@ -21,7 +21,7 @@ else:
 
 urlpatterns = [
     path("_api-keys/", views.api_keys, name="api-keys"),
-    path("_api/1/", include("powerwiki.api.urls")),
+    path("_api/1/", include("django_powerwiki.api.urls")),
     path("_search/", views.search_all, name="search"),
     re_path(
         rf"^{url_prefix}(?P<page_path>{PAGE_PATH_PATTERN})/_edit/$",
@@ -74,7 +74,7 @@ urlpatterns = [
     re_path(rf"^{url_prefix}$", views.page, url_dict, name="page"),
 ]
 
-urlpatterns.append(path("_mcp", include("powerwiki.mcp.urls")))
+urlpatterns.append(path("_mcp", include("django_powerwiki.mcp.urls")))
 
 if not app_settings.SINGLE_MODE:
     urlpatterns += [

@@ -8,7 +8,7 @@ app = Django(
     # Example settings
     ADMIN_URL="admin/",
     # django.contrib.postgres gives powerwiki full text search
-    EXTRA_APPS=["django_fancy_formset", "django.contrib.postgres", "powerwiki"],
+    EXTRA_APPS=["django_fancy_formset", "django.contrib.postgres", "django_powerwiki"],
     DATABASES={
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -23,7 +23,7 @@ app = Django(
     STYLE_IS_APP=True,
 )
 
-app.path("", "powerwiki.urls")
+app.path("", "django_powerwiki.urls")
 
 # Minimal base.html that wires powerwiki's css/js blocks into django-style's simple theme
 app.templates = {

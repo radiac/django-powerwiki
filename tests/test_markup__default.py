@@ -1,9 +1,9 @@
 from django.contrib.auth.models import AnonymousUser
 
-from powerwiki import app_settings
-from powerwiki.markup.md import Markdown
-from powerwiki.markup.rest import RestructuredText
-from powerwiki.models import Page, Wiki
+from django_powerwiki import app_settings
+from django_powerwiki.markup.md import Markdown
+from django_powerwiki.markup.rest import RestructuredText
+from django_powerwiki.models import Page, Wiki
 
 MARKDOWN = "markdown"
 REST = "restructuredtext"

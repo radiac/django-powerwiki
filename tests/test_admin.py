@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from powerwiki.models import (
+from django_powerwiki.models import (
     ApiKey,
     Asset,
     Page,

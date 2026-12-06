@@ -6,12 +6,12 @@ from nanodjango import Django
 app = Django(
     # Example settings
     ADMIN_URL="admin/",
-    EXTRA_APPS=["django_fancy_formset", "powerwiki"],
+    EXTRA_APPS=["django_fancy_formset", "django_powerwiki"],
     STYLE_SITE_TITLE="Powerwiki Example",
     STYLE_IS_APP=True,
 )
 
-app.path("", "powerwiki.urls")
+app.path("", "django_powerwiki.urls")
 
 # Minimal base.html that wires powerwiki's css/js blocks into django-style's simple theme
 app.templates = {

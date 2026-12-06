@@ -9,9 +9,9 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from model_bakery import baker
 
-from powerwiki import app_settings, constants
-from powerwiki.api import actions
-from powerwiki.models import ApiKey, Page, Wiki, WikiApiPermission
+from django_powerwiki import app_settings, constants
+from django_powerwiki.api import actions
+from django_powerwiki.models import ApiKey, Page, Wiki, WikiApiPermission
 
 
 User = get_user_model()

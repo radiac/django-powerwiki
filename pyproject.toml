@@ -66,26 +66,26 @@ dev = [
 include-package-data = true
 
 [tool.setuptools.package-data]
-powerwiki = ["static/**/*", "templates/**/*"]
+django_powerwiki = ["static/**/*", "templates/**/*"]
 
 [tool.setuptools.packages.find]
-include = ["powerwiki*"]
+include = ["django_powerwiki*", "powerwiki*"]
 exclude = ["docs*", "tests*"]
 
 [tool.setuptools.dynamic]
-version = {attr = "powerwiki.__version__"}
+version = {attr = "django_powerwiki.__version__"}
 
 [tool.pytest.ini_options]
-addopts = "--cov=powerwiki --cov-report=term --cov-report=html"
+addopts = "--cov=django_powerwiki --cov-report=term --cov-report=html"
 testpaths = [
     "tests",
-    "powerwiki",
+    "django_powerwiki",
 ]
 pythonpath = ["."]
 DJANGO_SETTINGS_MODULE = "tests.settings"
 
 [tool.coverage.run]
-source = ["powerwiki"]
+source = ["django_powerwiki"]
 
 [tool.doc8]
 max-line-length = 88
@@ -108,3 +108,7 @@ exclude = [
 
 [tool.djlint]
 profile="django"
+
+[tool.check-wheel-contents]
+# W009: multiple toplevel entries - allow "powerwiki" shim
+ignore = ["W009"]

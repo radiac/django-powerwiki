@@ -55,7 +55,7 @@ class PowerwikiSettings(AppSettings):
         if not isinstance(value, dict) or not value:
             raise ImproperlyConfigured(
                 "POWERWIKI_MARKUP_ENGINES must be a dict of engine names to the paths"
-                " of their classes, eg {'markdown': 'powerwiki.markup.md.Markdown'}"
+                " of their classes, eg {'markdown': 'django_powerwiki.markup.md.Markdown'}"
             )
         return value
 

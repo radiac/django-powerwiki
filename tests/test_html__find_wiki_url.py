@@ -4,9 +4,9 @@ Test conversion functions in html.py
 
 from model_bakery import baker
 
-from powerwiki.constants import SCHEME_WIKI
-from powerwiki.html import find_wiki_url
-from powerwiki.models import Page
+from django_powerwiki.constants import SCHEME_WIKI
+from django_powerwiki.html import find_wiki_url
+from django_powerwiki.models import Page
 
 
 def test_find_wiki_url__absolute_url__unchanged(wiki, page):

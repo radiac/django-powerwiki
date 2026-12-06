@@ -5,7 +5,7 @@ import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models
 
-import powerwiki.models
+import django_powerwiki.models
 
 
 class Migration(migrations.Migration):
@@ -149,7 +149,7 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("name", models.SlugField(help_text="Internal name for the asset")),
-                ("file", models.FileField(upload_to=powerwiki.models.asset_upload_to)),
+                ("file", models.FileField(upload_to=django_powerwiki.models.asset_upload_to)),
                 (
                     "wiki",
                     models.ForeignKey(

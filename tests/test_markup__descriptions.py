@@ -5,11 +5,11 @@ to guide it
 
 import pytest
 
-from powerwiki import app_settings, constants
-from powerwiki.markup import html as html_engine
-from powerwiki.markup.loader import engines
-from powerwiki.markup.md import Markdown
-from powerwiki.markup.rest import RestructuredText
+from django_powerwiki import app_settings, constants
+from django_powerwiki.markup import html as html_engine
+from django_powerwiki.markup.loader import engines
+from django_powerwiki.markup.md import Markdown
+from django_powerwiki.markup.rest import RestructuredText
 
 
 @pytest.mark.parametrize("name", list(app_settings.MARKUP_ENGINES))

@@ -9,8 +9,8 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from model_bakery import baker
 
-from powerwiki import constants
-from powerwiki.models import ApiKey, Wiki, WikiApiPermission
+from django_powerwiki import constants
+from django_powerwiki.models import ApiKey, Wiki, WikiApiPermission
 
 
 User = get_user_model()

@@ -10,9 +10,9 @@ from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import ImproperlyConfigured
 from model_bakery import baker
 
-from powerwiki import app_settings, constants
-from powerwiki.markup.loader import get_engine
-from powerwiki.models import Page
+from django_powerwiki import app_settings, constants
+from django_powerwiki.markup.loader import get_engine
+from django_powerwiki.models import Page
 
 
 ENGINES = ["markdown", "restructuredtext", "html", "plain"]

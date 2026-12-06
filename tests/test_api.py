@@ -10,9 +10,9 @@ from django.test import Client
 from django.urls import reverse
 from model_bakery import baker
 
-from powerwiki import constants
-from powerwiki.api import actions
-from powerwiki.models import ApiKey, Asset, Page, Wiki, WikiApiPermission
+from django_powerwiki import constants
+from django_powerwiki.api import actions
+from django_powerwiki.models import ApiKey, Asset, Page, Wiki, WikiApiPermission
 
 
 User = get_user_model()

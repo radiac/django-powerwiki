@@ -2,8 +2,8 @@ import pytest
 from django.urls import reverse
 from model_bakery import baker
 
-from powerwiki import app_settings
-from powerwiki.models import Page
+from django_powerwiki import app_settings
+from django_powerwiki.models import Page
 
 
 @pytest.fixture

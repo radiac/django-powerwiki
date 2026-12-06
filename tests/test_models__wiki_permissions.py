@@ -9,9 +9,9 @@ from django.core.exceptions import PermissionDenied
 from django.test import RequestFactory
 from model_bakery import baker
 
-from powerwiki import constants
-from powerwiki.decorators import manage_required
-from powerwiki.models import Wiki, WikiUserPermission
+from django_powerwiki import constants
+from django_powerwiki.decorators import manage_required
+from django_powerwiki.models import Wiki, WikiUserPermission
 
 User = get_user_model()
 

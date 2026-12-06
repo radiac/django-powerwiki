@@ -6,8 +6,8 @@ import pytest
 from django.core.files.base import ContentFile
 from model_bakery import baker
 
-from powerwiki import constants
-from powerwiki.models import Asset, Page, Wiki
+from django_powerwiki import constants
+from django_powerwiki.models import Asset, Page, Wiki
 
 
 @pytest.fixture

@@ -5,8 +5,8 @@ The HTML engine takes HTML as the page content
 from django.contrib.auth.models import AnonymousUser
 from model_bakery import baker
 
-from powerwiki.markup.html import Html
-from powerwiki.models import Page
+from django_powerwiki.markup.html import Html
+from django_powerwiki.models import Page
 
 
 def test_label():

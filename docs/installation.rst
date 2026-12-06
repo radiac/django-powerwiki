@@ -12,7 +12,7 @@ Installation
       INSTALLED_APPS = (
           ...
           "django_fancy_formset",
-          "powerwiki",
+          "django_powerwiki",
       )
 
    Note you're also adding the dependency ``django_fancy_formset``.
@@ -24,7 +24,7 @@ Installation
 #. Configure, for example::
 
     POWERWIKI_MARKUP_ENGINES = {
-        "restructuredtext": "powerwiki.markup.rest.RestructuredText",
+        "restructuredtext": "django_powerwiki.markup.rest.RestructuredText",
         "wikimedia": "myproject.markup.Wikimedia",
     }
     POWERWIKI_MARKUP_ENGINE_DEFAULT = "restructuredtext"
@@ -35,7 +35,7 @@ Installation
 
 #.  Add the project to your ``urls.py``, for example::
 
-        path('wiki/', include('powerwiki.urls', namespace='powerwiki')),
+        path('wiki/', include('django_powerwiki.urls', namespace='powerwiki')),
 
 
 #.  Configure your templates and styles so Powerwiki can render what it needs to.
@@ -111,7 +111,7 @@ Configuration
 ``POWERWIKI_PERM_INDEX``
     Permission for who can see the wiki index page in multiple wiki mode.
 
-    This should be one of the permission constants in ``powerwiki.constants``:
+    This should be one of the permission constants in ``django_powerwiki.constants``:
 
     * ``PERM_SU`` - Superusers only
     * ``PERM_STAFF`` - Staff and superusers
@@ -120,7 +120,7 @@ Configuration
 
     Default::
 
-        from powerwiki.constants import PERM_PUBLIC
+        from django_powerwiki.constants import PERM_PUBLIC
         POWERWIKI_PERM_INDEX = PERM_PUBLIC
 
 
@@ -165,10 +165,10 @@ Configuration
     Default::
 
         POWERWIKI_MARKUP_ENGINES = {
-            "markdown": "powerwiki.markup.md.Markdown",
-            "restructuredtext": "powerwiki.markup.rest.RestructuredText",
-            "plain": "powerwiki.markup.plain.PlainText",
-            "html": "powerwiki.markup.html.Html",
+            "markdown": "django_powerwiki.markup.md.Markdown",
+            "restructuredtext": "django_powerwiki.markup.rest.RestructuredText",
+            "plain": "django_powerwiki.markup.plain.PlainText",
+            "html": "django_powerwiki.markup.html.Html",
         }
 
     Powerwiki will raise an error if this is not a dict.
@@ -194,16 +194,16 @@ Configuration
     markup engines produce. It does not allow scripts, forms or embeds, for example.
 
     Anything you set replaces the default for that key, so to add to it, start from the
-    defaults in ``powerwiki.constants``::
+    defaults in ``django_powerwiki.constants``::
 
-        from powerwiki.constants import ALLOWED_HTML_DEFAULT
+        from django_powerwiki.constants import ALLOWED_HTML_DEFAULT
 
         POWERWIKI_ALLOWED_HTML = {
             **ALLOWED_HTML_DEFAULT,
             "tags": ALLOWED_HTML_DEFAULT["tags"] | {"video"},
         }
 
-    Default is the strict list in ``powerwiki.constants.ALLOWED_HTML_DEFAULT``.
+    Default is the strict list in ``django_powerwiki.constants.ALLOWED_HTML_DEFAULT``.
 
 
 ``POWERWIKI_HTML_PARSER``

@@ -11,9 +11,9 @@ from django.test.utils import CaptureQueriesContext
 
 from model_bakery import baker
 
-from powerwiki import constants
-from powerwiki.html import process
-from powerwiki.models import Asset, Page, Wiki, WikiUserPermission
+from django_powerwiki import constants
+from django_powerwiki.html import process
+from django_powerwiki.models import Asset, Page, Wiki, WikiUserPermission
 
 
 def test_process__sample__links_are_updated(wiki, page, asset):

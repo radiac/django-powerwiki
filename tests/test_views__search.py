@@ -5,7 +5,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from powerwiki.models import Page
+from django_powerwiki.models import Page
 
 
 @pytest.fixture

@@ -6,8 +6,8 @@ from django.core.exceptions import ValidationError
 
 import pytest
 
-from powerwiki.constants import SCHEME_ASSET, SCHEME_WIKI
-from powerwiki.html import parse_url
+from django_powerwiki.constants import SCHEME_ASSET, SCHEME_WIKI
+from django_powerwiki.html import parse_url
 
 
 def test_parse_url__absolute_url__unchanged(wiki, page):

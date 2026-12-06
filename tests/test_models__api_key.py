@@ -10,9 +10,9 @@ from django.contrib.auth import get_user_model
 from django.db import IntegrityError
 from model_bakery import baker
 
-from powerwiki import constants
-from powerwiki.api.actions import get_wiki
-from powerwiki.models import ApiKey, Wiki, WikiApiPermission, WikiUserPermission
+from django_powerwiki import constants
+from django_powerwiki.api.actions import get_wiki
+from django_powerwiki.models import ApiKey, Wiki, WikiApiPermission, WikiUserPermission
 
 
 User = get_user_model()

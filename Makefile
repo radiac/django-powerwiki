@@ -10,4 +10,4 @@ codemirror:
 		-w /vendor \
 		node:alpine \
 		sh -c "$(CODEMIRROR_BUILD)"
-	cp vendor/build/codemirror.js powerwiki/static/powerwiki/codemirror.js
+	cp vendor/build/codemirror.js django_powerwiki/static/powerwiki/codemirror.js

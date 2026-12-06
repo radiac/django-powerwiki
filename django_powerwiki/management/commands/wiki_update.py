@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from powerwiki.models import Page
+from django_powerwiki.models import Page
 
 
 class Command(BaseCommand):

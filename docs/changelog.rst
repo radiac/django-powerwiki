@@ -24,6 +24,8 @@ Features:
 
 Changes:
 
+* Renamed python package from ``powerwiki`` to ``django_powerwiki`` - see
+  `Upgrading`_ below.
 * Drop support for Django before 5.2, and Python before 3.11
 * New wikis and pages default to Markdown
 * ``POWERWIKI_MARKUP_ENGINES`` is now a dict of names to engine classes
@@ -44,8 +46,40 @@ Bugfix:
 * Assets in wikis the viewer cannot read are no longer accessible from other wikis
 
 
-Upgrading
-~~~~~~~~~
+Upgrading from 0.5.1
+~~~~~~~~~~~~~~~~~~~~
+
+* The Python package name has changed from ``powerwiki`` to ``django_powerwiki``, to be
+  consistent with Django's updated
+  `packaging guidelines <https://docs.djangoproject.com/en/6.0/intro/reusable-apps/#packaging-your-app>`_.
+  The PyPI package is still ``django-powerwiki``.
+
+  ``powerwiki`` still works but will raise a deprecation warning, and will be removed in
+  v1.0.0. No database migration is needed - the app label is still ``powerwiki``, so
+  table names, migrations and URL namespaces are unchanged.
+
+  You need to update your ``INSTALLED_APPS``::
+
+      INSTALLED_APPS = [
+          ...
+          # was:
+          # "powerwiki",
+          # now:
+          "django_powerwiki",
+      ]
+
+  your urls::
+
+      # was:
+      # path("wiki/", include("powerwiki.urls", namespace="powerwiki")),
+      # now:
+      path("wiki/", include("django_powerwiki.urls", namespace="powerwiki")),
+
+  any imports (``from django_powerwiki.models import Page``), and any settings which
+  name classes by path, such as ``POWERWIKI_MARKUP_ENGINES`` (change
+  ``powerwiki.markup...`` to ``django_powerwiki.markup...``).
+
+  Note that template and static paths are unchanged.
 
 * Powerwiki now requires ``django-fancy-formset>=1.2.0``, which needs to be installed -
   to your ``INSTALLED_APPS`` add ``"django_fancy_formset"``.
@@ -68,10 +102,10 @@ Upgrading
      each engine you use a name; the defaults are::
 
       POWERWIKI_MARKUP_ENGINES = {
-          "markdown": "powerwiki.markup.md.Markdown",
-          "restructuredtext": "powerwiki.markup.rest.RestructuredText",
-          "plain": "powerwiki.markup.plain.PlainText",
-          "html": "powerwiki.markup.html.Html",
+          "markdown": "django_powerwiki.markup.md.Markdown",
+          "restructuredtext": "django_powerwiki.markup.rest.RestructuredText",
+          "plain": "django_powerwiki.markup.plain.PlainText",
+          "html": "django_powerwiki.markup.html.Html",
       }
       POWERWIKI_MARKUP_ENGINE_DEFAULT = "markdown"
 
@@ -85,7 +119,7 @@ Upgrading
      If that happens you will need to rewrite those values by hand first, eg::
 
         python manage.py shell -c "
-        from powerwiki.models import Page, Wiki
+        from django_powerwiki.models import Page, Wiki
         for model in (Wiki, Page):
             model.objects.filter(markup_engine='myproject.old.Wikimedia').update(
                 markup_engine='wikimedia'

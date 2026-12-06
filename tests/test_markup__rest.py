@@ -1,4 +1,4 @@
-from powerwiki.markup.rest import RestructuredText
+from django_powerwiki.markup.rest import RestructuredText
 
 
 def render(raw):
@@ -23,7 +23,7 @@ def make_fail(monkeypatch, message="boom"):
     def fail(*args, **kwargs):
         raise ValueError(message)
 
-    monkeypatch.setattr("powerwiki.markup.rest.publish_parts", fail)
+    monkeypatch.setattr("django_powerwiki.markup.rest.publish_parts", fail)
 
 
 def test_to_html__render_error__returns_error_message(monkeypatch):

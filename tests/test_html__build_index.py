@@ -6,8 +6,8 @@ import pytest
 from django.contrib.auth.models import AnonymousUser
 from model_bakery import baker
 
-from powerwiki.html import build_index, process
-from powerwiki.models import Page
+from django_powerwiki.html import build_index, process
+from django_powerwiki.models import Page
 
 
 @pytest.fixture

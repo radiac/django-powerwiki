@@ -39,10 +39,10 @@ TAG_CLOSE = "]]"
 
 # Markup engines, by the name stored in the database
 MARKUP_ENGINES_DEFAULT = {
-    "markdown": "powerwiki.markup.md.Markdown",
-    "restructuredtext": "powerwiki.markup.rest.RestructuredText",
-    "plain": "powerwiki.markup.plain.PlainText",
-    "html": "powerwiki.markup.html.Html",
+    "markdown": "django_powerwiki.markup.md.Markdown",
+    "restructuredtext": "django_powerwiki.markup.rest.RestructuredText",
+    "plain": "django_powerwiki.markup.plain.PlainText",
+    "html": "django_powerwiki.markup.html.Html",
 }
 MARKUP_ENGINE_NAME_DEFAULT = "markdown"
 
