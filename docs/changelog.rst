@@ -47,6 +47,9 @@ Bugfix:
 Upgrading
 ~~~~~~~~~
 
+* Powerwiki now requires ``django-fancy-formset>=1.2.0``, which needs to be installed -
+  to your ``INSTALLED_APPS`` add ``"django_fancy_formset"``.
+
 * This release lowercases wiki slugs, page paths and asset names, and the migration will
   apply this to existing records. If you have two which would clash when lowercased, the
   migration will stop, and you will need to rename them manually to avoid the collision,

@@ -34,7 +34,7 @@ dependencies = [
     "docutils",
     "markdown",
     "nh3",
-    "django-fancy-formset",
+    "django-fancy-formset>=1.2.0",
     "django-mcpz>=1.2",
 ]
 

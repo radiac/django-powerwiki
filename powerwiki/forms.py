@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.forms import inlineformset_factory
-from fancy_formset import FancyInlineFormSet
+from django_fancy_formset import FancyInlineFormSet
 
 from . import app_settings
 from .models import ApiKey, Asset, Page, Wiki, WikiApiPermission, WikiUserPermission

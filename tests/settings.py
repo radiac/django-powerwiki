@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "fancy_formset",
+    "django_fancy_formset",
     "powerwiki",
 ]
 

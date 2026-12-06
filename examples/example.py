@@ -6,7 +6,7 @@ from nanodjango import Django
 app = Django(
     # Example settings
     ADMIN_URL="admin/",
-    EXTRA_APPS=["fancy_formset", "powerwiki"],
+    EXTRA_APPS=["django_fancy_formset", "powerwiki"],
     STYLE_SITE_TITLE="Powerwiki Example",
     STYLE_IS_APP=True,
 )
