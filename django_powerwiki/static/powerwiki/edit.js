@@ -2,8 +2,8 @@ import { addCtrlKeyListener } from "./keys.js";
 import { createEditor } from "./codemirror.js";
 
 const markupEngineToMode = {
-  "powerwiki.markup.rest.RestructuredText": "rst",
-  "powerwiki.markup.md.Markdown": "markdown",
+  restructuredtext: "rst",
+  markdown: "markdown",
 };
 
 const formEditSave = document.getElementById("powerwiki__form-edit__save");
