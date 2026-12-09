@@ -57,8 +57,8 @@ def index(request):
         "powerwiki/index.html",
         {
             "title": "Available Wikis",
-            "active_wikis": available_wikis.active(),
-            "archived_wikis": available_wikis.archived(),
+            "active_wikis": available_wikis.active().tree(),
+            "archived_wikis": available_wikis.archived().tree(),
             "body_class": "powerwiki_index",
             "search_form": forms.SearchForm(available_wikis=available_wikis),
             "api_keys_url": get_api_keys_url(request.user),
@@ -197,14 +197,16 @@ def search(request, wiki, wiki_slug):
     """
     Search a wiki
     """
+    available_wikis = models.Wiki.objects.can_read(request.user)
+
     get_data = request.GET.copy()
     if ("active_wikis" not in get_data) and ("archived_wikis" not in get_data):
-        get_data["archived_wikis" if wiki.archived else "active_wikis"] = wiki.pk
+        # Search this wiki and the wikis nested inside it
+        searched = [wiki, *available_wikis.filter(pk__in=wiki.descendants())]
+        get_data.setlist("active_wikis", [w.pk for w in searched if not w.archived])
+        get_data.setlist("archived_wikis", [w.pk for w in searched if w.archived])
 
-    form = forms.SearchForm(
-        get_data,
-        available_wikis=models.Wiki.objects.can_read(request.user),
-    )
+    form = forms.SearchForm(get_data, available_wikis=available_wikis)
 
     extra_context = {
         "wiki_slug": wiki_slug,
@@ -435,7 +437,7 @@ def wiki_create(request):
     Create a new wiki
     """
     if request.method == "POST":
-        form = forms.WikiCreateForm(request.POST, request.FILES)
+        form = forms.WikiCreateForm(request.POST, request.FILES, user=request.user)
         if form.is_valid():
             # Staff can create wikis which staff can manage; a superuser's wikis
             # are managed by superusers until they decide otherwise
@@ -446,7 +448,7 @@ def wiki_create(request):
             wiki.save()
             return redirect(wiki.get_absolute_url())
     else:
-        form = forms.WikiCreateForm()
+        form = forms.WikiCreateForm(user=request.user)
 
     return render(
         request,
@@ -469,7 +471,9 @@ def wiki_settings(request, wiki, wiki_slug):
     Change a wiki's settings and per-user permissions
     """
     if request.method == "POST":
-        form = forms.WikiForm(request.POST, request.FILES, instance=wiki)
+        form = forms.WikiForm(
+            request.POST, request.FILES, instance=wiki, user=request.user
+        )
         formset = forms.wiki_user_permission_formset_factory(
             wiki, request.user, request.POST
         )
@@ -478,7 +482,7 @@ def wiki_settings(request, wiki, wiki_slug):
             formset.save()
             return redirect(wiki.get_absolute_url())
     else:
-        form = forms.WikiForm(instance=wiki)
+        form = forms.WikiForm(instance=wiki, user=request.user)
         formset = forms.wiki_user_permission_formset_factory(wiki, request.user)
 
     settings_url = reverse_to_page("powerwiki:wiki-settings", wiki_slug)

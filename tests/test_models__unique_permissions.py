@@ -17,7 +17,7 @@ User = get_user_model()
 
 @pytest.fixture
 def wiki(db):
-    return baker.make(Wiki, slug="slug", perm_read=constants.PERM_PUBLIC)
+    return baker.make(Wiki, slug_part="slug", perm_read=constants.PERM_PUBLIC)
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ def test_user_permission__duplicate__rejected(wiki, user):
 
 
 def test_user_permission__other_wiki_or_user__allowed(wiki, user):
-    other_wiki = baker.make(Wiki, slug="other")
+    other_wiki = baker.make(Wiki, slug_part="other")
     other_user = baker.make(User)
     baker.make(WikiUserPermission, wiki=wiki, user=user)
     baker.make(WikiUserPermission, wiki=other_wiki, user=user)

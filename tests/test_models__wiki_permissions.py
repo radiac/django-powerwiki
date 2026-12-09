@@ -27,7 +27,7 @@ def locked_wiki(db):
     """A wiki nobody has general access to"""
     return baker.make(
         Wiki,
-        slug="locked",
+        slug_part="locked",
         perm_read=constants.PERM_SU,
         perm_edit=constants.PERM_SU,
         perm_manage=constants.PERM_SU,
@@ -41,7 +41,7 @@ def test_user_permission__defaults(locked_wiki):
 
 
 def test_wiki__perm_manage_defaults_to_superusers_only(db):
-    wiki = Wiki.objects.create(title="Wiki", slug="wiki")
+    wiki = Wiki.objects.create(title="Wiki", slug_part="wiki")
     assert wiki.perm_manage == constants.PERM_SU
 
 

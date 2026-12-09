@@ -40,7 +40,7 @@ def wiki(db):
     """Everyone can read and edit"""
     return baker.make(
         Wiki,
-        slug="slug",
+        slug_part="slug",
         title="Wiki",
         perm_read=constants.PERM_PUBLIC,
         perm_edit=constants.PERM_PUBLIC,
@@ -128,7 +128,7 @@ def test_auth__does_not_need_csrf(client, wiki):
 
 
 def test_wikis__lists_readable_wikis(client, wiki):
-    baker.make(Wiki, slug="secret", perm_read=constants.PERM_SU)
+    baker.make(Wiki, slug_part="secret", perm_read=constants.PERM_SU)
     response = client.get(reverse("powerwiki:api-wikis"))
     assert response.status_code == 200
     assert [w["slug"] for w in results(response)] == ["slug"]
@@ -143,7 +143,7 @@ def test_wikis__lists_default_markup_engine(client, wiki):
 
 
 def test_wikis__restricted_key__lists_only_listed(client, key, wiki):
-    baker.make(Wiki, slug="other", perm_read=constants.PERM_PUBLIC)
+    baker.make(Wiki, slug_part="other", perm_read=constants.PERM_PUBLIC)
     baker.make(WikiApiPermission, api_key=key, wiki=wiki)
     response = client.get(reverse("powerwiki:api-wikis"))
     assert [w["slug"] for w in results(response)] == ["slug"]
@@ -152,8 +152,8 @@ def test_wikis__restricted_key__lists_only_listed(client, key, wiki):
 def test_wikis__ordered_by_title_then_slug(client, wiki):
     wiki.title = "B"
     wiki.save()
-    baker.make(Wiki, slug="z", title="A", perm_read=constants.PERM_PUBLIC)
-    baker.make(Wiki, slug="a", title="A", perm_read=constants.PERM_PUBLIC)
+    baker.make(Wiki, slug_part="z", title="A", perm_read=constants.PERM_PUBLIC)
+    baker.make(Wiki, slug_part="a", title="A", perm_read=constants.PERM_PUBLIC)
     response = client.get(reverse("powerwiki:api-wikis"))
     assert [w["slug"] for w in results(response)] == ["a", "z", "slug"]
 
@@ -161,7 +161,9 @@ def test_wikis__ordered_by_title_then_slug(client, wiki):
 def test_wikis__list_pages_through_everything(client, wiki, monkeypatch):
     monkeypatch.setattr(actions, "LIST_LIMIT", 2)
     for i in range(4):
-        baker.make(Wiki, slug=f"w{i}", title="Same", perm_read=constants.PERM_PUBLIC)
+        baker.make(
+            Wiki, slug_part=f"w{i}", title="Same", perm_read=constants.PERM_PUBLIC
+        )
     slugs = []
     response = client.get(reverse("powerwiki:api-wikis"))
     while True:
@@ -231,14 +233,14 @@ def test_pages__list_bad_offset__starts_at_zero(client, wiki, offset):
 
 
 def test_pages__list_unreadable_wiki__404(client):
-    secret = baker.make(Wiki, slug="secret", perm_read=constants.PERM_SU)
+    secret = baker.make(Wiki, slug_part="secret", perm_read=constants.PERM_SU)
     response = client.get(reverse("powerwiki:api-page-list", args=[secret.slug]))
     assert response.status_code == 404
 
 
 def test_pages__list_wiki_not_allowed_for_key__404(client, key, wiki):
     """The same as a wiki which doesn't exist, so a key can't be used to find wikis"""
-    other = baker.make(Wiki, slug="other", perm_read=constants.PERM_PUBLIC)
+    other = baker.make(Wiki, slug_part="other", perm_read=constants.PERM_PUBLIC)
     baker.make(WikiApiPermission, api_key=key, wiki=wiki)
     response = client.get(reverse("powerwiki:api-page-list", args=[other.slug]))
     assert response.status_code == 404
@@ -343,7 +345,7 @@ def test_page__get__html_media_is_absolute(client, wiki):
 
 def test_page__get__html_is_rendered_for_the_keys_user(client, wiki):
     """A link to a wiki the user can't read is not presented as a page"""
-    secret = baker.make(Wiki, slug="secret", perm_read=constants.PERM_SU)
+    secret = baker.make(Wiki, slug_part="secret", perm_read=constants.PERM_SU)
     baker.make(Page, wiki=secret, path="hidden", title="Hidden")
     baker.make(Page, wiki=wiki, path="page", content="[x](wiki:secret:hidden)")
     html = client.get(page_url(wiki, "page"), {"html": ""}).json()["html"]
@@ -370,14 +372,14 @@ def test_page__get__lists_links_and_backlinks(client, wiki):
 
 
 def test_page__get__hides_links_to_wikis_the_user_cannot_read(client, wiki):
-    secret = baker.make(Wiki, slug="secret", perm_read=constants.PERM_SU)
+    secret = baker.make(Wiki, slug_part="secret", perm_read=constants.PERM_SU)
     baker.make(Page, wiki=secret, path="hidden")
     baker.make(Page, wiki=wiki, path="page", content="[x](wiki:secret:hidden)")
     assert client.get(page_url(wiki, "page")).json()["links"] == []
 
 
 def test_page__get__hides_links_to_wikis_the_key_cannot_read(client, key, wiki):
-    other = baker.make(Wiki, slug="other", perm_read=constants.PERM_PUBLIC)
+    other = baker.make(Wiki, slug_part="other", perm_read=constants.PERM_PUBLIC)
     baker.make(Page, wiki=other, path="elsewhere")
     baker.make(WikiApiPermission, api_key=key, wiki=wiki)
     baker.make(Page, wiki=wiki, path="page", content="[x](wiki:other:elsewhere)")
@@ -657,7 +659,7 @@ def test_search__no_query__400(client, wiki):
 
 
 def test_search__only_wikis_the_key_can_read(client, key, wiki):
-    other = baker.make(Wiki, slug="other", perm_read=constants.PERM_PUBLIC)
+    other = baker.make(Wiki, slug_part="other", perm_read=constants.PERM_PUBLIC)
     baker.make(Page, wiki=wiki, path="a", content="needle")
     baker.make(Page, wiki=other, path="b", content="needle")
     baker.make(WikiApiPermission, api_key=key, wiki=wiki)
@@ -665,14 +667,14 @@ def test_search__only_wikis_the_key_can_read(client, key, wiki):
 
 
 def test_search__only_wikis_the_user_can_read(client, wiki):
-    secret = baker.make(Wiki, slug="secret", perm_read=constants.PERM_SU)
+    secret = baker.make(Wiki, slug_part="secret", perm_read=constants.PERM_SU)
     baker.make(Page, wiki=wiki, path="a", content="needle")
     baker.make(Page, wiki=secret, path="b", content="needle")
     assert [r["path"] for r in results(search(client))] == ["a"]
 
 
 def test_search__filter_by_wiki(client, wiki):
-    other = baker.make(Wiki, slug="other", perm_read=constants.PERM_PUBLIC)
+    other = baker.make(Wiki, slug_part="other", perm_read=constants.PERM_PUBLIC)
     baker.make(Page, wiki=wiki, path="a", content="needle")
     baker.make(Page, wiki=other, path="b", content="needle")
     assert [r["path"] for r in results(search(client, wiki="other"))] == ["b"]
@@ -770,3 +772,101 @@ def test_search__next__uses_capped_limit(client, wiki, monkeypatch):
     next_url = search(client, limit=100).json()["next"]
     assert "limit=2" in next_url
     assert "offset=2" in next_url
+
+
+# Nested wikis
+
+
+@pytest.fixture
+def tree(db):
+    """a > a.b > a.b.c, and a separate root x - all public"""
+    kwargs = {"perm_read": constants.PERM_PUBLIC, "perm_edit": constants.PERM_PUBLIC}
+    a = Wiki.objects.create(title="A", slug_part="a", **kwargs)
+    b = Wiki.objects.create(title="B", slug_part="b", parent=a, **kwargs)
+    c = Wiki.objects.create(title="C", slug_part="c", parent=b, **kwargs)
+    x = Wiki.objects.create(title="X", slug_part="x", **kwargs)
+    return a, b, c, x
+
+
+def test_nested__list_wikis__slug_and_parent(client, tree):
+    found = client.get(reverse("powerwiki:api-wikis")).json()["results"]
+    assert {w["slug"]: w["parent"] for w in found} == {
+        "a": None,
+        "a.b": "a",
+        "a.b.c": "a.b",
+        "x": None,
+    }
+
+
+def test_nested__get_page__by_slug(client, tree):
+    a, b, c, x = tree
+    Page.objects.create(wiki=c, path="p", title="P", content="Hello")
+    data = client.get(page_url(c, "p"), {"content": ""}).json()
+    assert data["wiki_slug"] == "a.b.c"
+    assert data["content"] == "Hello"
+
+
+def test_nested__create_page(client, tree):
+    a, b, c, x = tree
+    response = send(client, "post", page_url(b, "new"), {"title": "T", "content": "x"})
+    assert response.status_code == 201
+    assert Page.objects.get(wiki=b, path="new")
+
+
+def test_nested__plain_slug_of_child__404(client, tree):
+    response = client.get(reverse("powerwiki:api-page-list", kwargs={"wiki_slug": "b"}))
+    assert response.status_code == 404
+
+
+def test_nested__search__results_use_slug(client, tree):
+    a, b, c, x = tree
+    Page.objects.create(wiki=c, path="p", title="P", content="needle")
+    found = results(search(client))
+    assert [(r["wiki_slug"], r["path"]) for r in found] == [("a.b.c", "p")]
+
+
+def test_nested__search__wiki_includes_descendants(client, tree):
+    a, b, c, x = tree
+    for wiki in tree:
+        Page.objects.create(wiki=wiki, path="p", title="P", content="needle")
+    found = results(search(client, wiki="a.b"))
+    assert {r["wiki_slug"] for r in found} == {"a.b", "a.b.c"}
+
+
+def test_nested__search__several_wikis_and_descendants(client, tree):
+    a, b, c, x = tree
+    for wiki in tree:
+        Page.objects.create(wiki=wiki, path="p", title="P", content="needle")
+    response = client.get(
+        reverse("powerwiki:api-search"), {"q": "needle", "wiki": ["a.b.c", "x"]}
+    )
+    assert {r["wiki_slug"] for r in results(response)} == {"a.b.c", "x"}
+
+
+def test_nested__search__only_readable_descendants(client, tree):
+    a, b, c, x = tree
+    a.perm_read = constants.PERM_SU
+    a.save()
+    for wiki in tree:
+        Page.objects.create(wiki=wiki, path="p", title="P", content="needle")
+    # Public children of a private parent are readable, the parent isn't
+    found = results(search(client))
+    assert {r["wiki_slug"] for r in found} == {"a.b", "a.b.c", "x"}
+
+
+def test_nested__search__stricter_child_still_readable(client, tree):
+    a, b, c, x = tree
+    c.perm_read = constants.PERM_SU
+    c.save()
+    for wiki in tree:
+        Page.objects.create(wiki=wiki, path="p", title="P", content="needle")
+    # Access on a parent always reaches its descendants
+    found = results(search(client, wiki="a"))
+    assert {r["wiki_slug"] for r in found} == {"a", "a.b", "a.b.c"}
+
+
+def test_nested__asset_in_nested_wiki_page(client, tree):
+    a, b, c, x = tree
+    asset = baker.make(Asset, wiki=c, name="pic", _create_files=True)
+    page = Page.objects.create(wiki=c, path="p", title="P", content="![x](asset:pic)")
+    assert list(asset.pages.all()) == [page]

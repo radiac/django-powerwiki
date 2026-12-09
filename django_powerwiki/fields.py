@@ -25,3 +25,7 @@ class LowercaseCharField(LowercaseMixin, models.CharField):
 
 class LowercaseSlugField(LowercaseMixin, models.SlugField):
     pass
+
+
+class LowercaseTextField(LowercaseMixin, models.TextField):
+    pass

@@ -25,7 +25,8 @@ PERMS = [
 def wikis(db):
     """One wiki per read permission level"""
     return {
-        perm: baker.make(Wiki, slug=f"perm-{perm}", perm_read=perm) for perm in PERMS
+        perm: baker.make(Wiki, slug_part=f"perm-{perm}", perm_read=perm)
+        for perm in PERMS
     }
 
 

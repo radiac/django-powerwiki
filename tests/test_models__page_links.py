@@ -49,7 +49,7 @@ def test_page_save__link_to_front_page__tracked(wiki):
 
 
 def test_page_save__cross_wiki_link__tracked(wiki):
-    other = baker.make(Wiki, slug="other")
+    other = baker.make(Wiki, slug_part="other")
     theirs = baker.make(Page, wiki=other, path="theirs")
     page = make_page(wiki, "[go](wiki:other:theirs)")
     assert list(page.links.all()) == [theirs]
@@ -59,7 +59,7 @@ def test_page_save__link_to_unreadable_wiki__still_tracked(wiki):
     """
     Links are stored whatever the permissions; backlinks are filtered on display
     """
-    secret = baker.make(Wiki, slug="secret", perm_read=constants.PERM_SU)
+    secret = baker.make(Wiki, slug_part="secret", perm_read=constants.PERM_SU)
     theirs = baker.make(Page, wiki=secret, path="theirs")
     page = make_page(wiki, "[go](wiki:secret:theirs)")
     assert list(page.links.all()) == [theirs]
@@ -139,7 +139,7 @@ def test_page_create__earlier_link__linked(wiki):
 
 
 def test_page_create__earlier_cross_wiki_link__linked(wiki):
-    other = baker.make(Wiki, slug="other")
+    other = baker.make(Wiki, slug_part="other")
     page = make_page(wiki, "[go](wiki:other:later)")
     later = baker.make(Page, wiki=other, path="later")
     assert list(later.backlinks.all()) == [page]
@@ -193,7 +193,7 @@ def test_page_save__query_count_independent_of_link_count(wiki):
     def save_page_linking_to(count, path):
         content = []
         for i in range(count):
-            other = baker.make(Wiki, slug=f"{path}-wiki-{i}")
+            other = baker.make(Wiki, slug_part=f"{path}-wiki-{i}")
             baker.make(Page, wiki=other, path="target")
             content.append(f"[x](wiki:{other.slug}:target)")
         with CaptureQueriesContext(connection) as ctx:

@@ -113,4 +113,5 @@ STATIC_URL = "/static/"
 BAKER_CUSTOM_FIELDS_GEN = {
     "django_powerwiki.fields.LowercaseSlugField": "model_bakery.random_gen.gen_slug",
     "django_powerwiki.fields.LowercaseCharField": "model_bakery.random_gen.gen_string",
+    "django_powerwiki.fields.LowercaseTextField": "model_bakery.random_gen.gen_text",
 }

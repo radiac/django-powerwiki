@@ -26,7 +26,7 @@ SCHEME_IMAGE = "image"
 SCHEME_INDEX = "index"
 
 # URL patterns
-WIKI_SLUG_PATTERN = r"[a-zA-Z0-9][-\w]*"
+WIKI_SLUG_PATTERN = r"[a-zA-Z0-9][-\w]*(?:\.[a-zA-Z0-9][-\w]*)*"
 PAGE_PATH_PATTERN = r"[a-zA-Z0-9].*?(/[a-zA-Z0-9][- \w]*)*"
 ASSET_NAME_PATTERN = r"[a-zA-Z0-9].*?"
 

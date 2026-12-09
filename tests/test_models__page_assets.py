@@ -87,7 +87,7 @@ def test_page_save__other_wiki_asset__not_tracked(wiki, image):
     Another wiki's assets are not tracked, so a wiki's usage lists never expose
     pages from other wikis
     """
-    other_wiki = baker.make(Wiki, slug="other")
+    other_wiki = baker.make(Wiki, slug_part="other")
     foreign = baker.make(Asset, wiki=other_wiki, name="theirs", file="x/theirs.png")
     page = make_page(wiki, "![Theirs](asset:other:theirs)")
     assert list(page.assets.all()) == []
@@ -95,7 +95,7 @@ def test_page_save__other_wiki_asset__not_tracked(wiki, image):
 
 
 def test_page_save__same_asset_name_in_other_wiki__not_mixed_up(wiki, image):
-    other_wiki = baker.make(Wiki, slug="other")
+    other_wiki = baker.make(Wiki, slug_part="other")
     foreign = baker.make(Asset, wiki=other_wiki, name="logo", file="x/logo.png")
     page = make_page(wiki, "![Logo](asset:logo)")
     assert list(page.assets.all()) == [image]

@@ -16,7 +16,9 @@ User = get_user_model()
 
 @pytest.fixture
 def wiki(db):
-    return baker.make(Wiki, slug="slug", title="Wiki", perm_read=constants.PERM_PUBLIC)
+    return baker.make(
+        Wiki, slug_part="slug", title="Wiki", perm_read=constants.PERM_PUBLIC
+    )
 
 
 @pytest.fixture
@@ -54,7 +56,7 @@ def formset_data(prefix="user_permissions", rows=(), initial=0):
 def wiki_data(wiki, **overrides):
     data = {
         "title": wiki.title,
-        "slug": wiki.slug,
+        "slug_part": wiki.slug_part,
         "description": "",
         "perm_read": wiki.perm_read,
         "perm_edit": wiki.perm_edit,
@@ -193,12 +195,12 @@ def test_settings__post__removes_user_permission(client, wiki, superuser, user):
 
 
 def test_settings__post_invalid__nothing_saved(client, wiki, superuser, user):
-    other = baker.make(Wiki, slug="other")
+    other = baker.make(Wiki, slug_part="other")
     client.force_login(superuser)
     response = client.post(
         settings_url(wiki),
         {
-            **wiki_data(wiki, title="Renamed", slug=other.slug),
+            **wiki_data(wiki, title="Renamed", slug_part=other.slug_part),
             **formset_data(rows=[{"user": user.pk, "can_edit": "on"}]),
         },
     )
@@ -270,7 +272,7 @@ def test_create__post__creates_wiki_and_redirects(client, staff):
 def create_data(**overrides):
     data = {
         "title": "New",
-        "slug": "new",
+        "slug_part": "new",
         "description": "",
         "perm_read": constants.PERM_USERS,
         "perm_edit": constants.PERM_USERS,
@@ -312,14 +314,16 @@ def test_create__posted_manage_permission__ignored(client, staff, perm):
 
 def test_create__post_duplicate_slug__rerenders(client, staff, wiki):
     client.force_login(staff)
-    response = client.post(create_url(), create_data(title="Dupe", slug=wiki.slug))
+    response = client.post(
+        create_url(), create_data(title="Dupe", slug_part=wiki.slug_part)
+    )
     assert response.status_code == 200
     assert Wiki.objects.filter(slug=wiki.slug).count() == 1
 
 
 def test_create__post_as_user__403_and_nothing_created(client, user):
     client.force_login(user)
-    response = client.post(create_url(), {"title": "New", "slug": "new"})
+    response = client.post(create_url(), {"title": "New", "slug_part": "new"})
     assert response.status_code == 403
     assert not Wiki.objects.filter(slug="new").exists()
 
@@ -393,7 +397,7 @@ def test_settings__manager__offered_only_users_with_access(
 ):
     granted = baker.make(User)
     baker.make(WikiUserPermission, wiki=wiki, user=granted)
-    other_wiki = baker.make(Wiki, slug="other")
+    other_wiki = baker.make(Wiki, slug_part="other")
     elsewhere = baker.make(User)
     baker.make(WikiUserPermission, wiki=other_wiki, user=elsewhere)
 

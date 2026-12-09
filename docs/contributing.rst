@@ -3,7 +3,7 @@ Contributing
 ============
 
 Contributions are welcome, preferably via pull request. Check the github issues and
-project `Roadmap`_ to see what needs work. If you're thinking about adding a new
+project roadmap to see what needs work. If you're thinking about adding a new
 feature, it's worth opening a new ticket to check it's not already being worked on
 elsewhere.
 

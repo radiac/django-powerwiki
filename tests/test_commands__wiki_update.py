@@ -41,7 +41,7 @@ def test_wiki_update__reports_count(stale):
 
 def test_wiki_update__wiki_option__limits_to_wiki(stale):
     page, asset = stale
-    other = baker.make(Wiki, slug="other")
+    other = baker.make(Wiki, slug_part="other")
     out = run("--wiki", other.slug)
     assert "0 page(s)" in out
     assert list(asset.pages.all()) == []

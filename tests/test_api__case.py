@@ -20,7 +20,7 @@ User = get_user_model()
 def wiki(db):
     return baker.make(
         Wiki,
-        slug="slug",
+        slug_part="slug",
         perm_read=constants.PERM_PUBLIC,
         perm_edit=constants.PERM_PUBLIC,
     )

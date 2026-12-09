@@ -1,5 +1,4 @@
 from django.core.exceptions import ImproperlyConfigured
-
 from yaa_settings import AppSettings
 
 from . import constants
@@ -15,6 +14,10 @@ class PowerwikiSettings(AppSettings):
     # Must be lower case
     def SINGLE_SLUG(self, value):
         return (value or "default").lower()
+
+    # If True, wikis can be nested inside other wikis
+    # Existing nesting is unaffected by switching this to False
+    NESTED = False
 
     # If True, enable the REST API and the pages where users manage their API keys
     API = True

@@ -6,7 +6,7 @@ from django_powerwiki.models import Asset, Page, Wiki
 
 @pytest.fixture
 def wiki(db):
-    return baker.make(Wiki, slug="slug")
+    return baker.make(Wiki, slug_part="slug")
 
 
 @pytest.fixture

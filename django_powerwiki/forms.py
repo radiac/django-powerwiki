@@ -40,19 +40,85 @@ class AssetForm(forms.ModelForm):
         }
 
 
+class WikiChoiceIterator(forms.models.ModelChoiceIterator):
+    """
+    Iterate over wikis as a tree
+    """
+
+    def __iter__(self):
+        if self.field.empty_label is not None:
+            yield ("", self.field.empty_label)
+        for wiki in self.queryset.tree():
+            yield self.choice(wiki)
+
+
+class WikiChoiceField(forms.ModelChoiceField):
+    """
+    Choose a wiki from a tree, with nested wikis indented below their parents
+    """
+
+    iterator = WikiChoiceIterator
+
+    def label_from_instance(self, obj):
+        # Can't reliably indent select with CSS, set indent as part of the label
+        return "\u2003" * getattr(obj, "tree_depth", 0) + obj.title
+
+
+class WikiMultipleChoiceField(forms.ModelMultipleChoiceField):
+    """
+    Choose wikis from a tree - see WikiCheckboxSelectMultiple for how it is shown
+    """
+
+    iterator = WikiChoiceIterator
+
+
+class WikiCheckboxSelectMultiple(forms.CheckboxSelectMultiple):
+    """
+    Checkboxes for wikis
+    """
+
+    template_name = "powerwiki/widgets/wiki_checkbox_select.html"
+
+    def get_context(self, name, value, attrs):
+        """
+        Add options in list of (option, depth_delta) tuples, for nested rendering
+
+        * +1 opens a child
+        * -1 closes a child
+        * unclosed children finish the list with (None, -1)
+        """
+        context = super().get_context(name, value, attrs)
+        items = []
+        depth = 0
+        for _, options, _ in context["widget"]["optgroups"]:
+            for option in options:
+                wiki = getattr(option["value"], "instance", None)
+                # Options come in tree order, so we only ever go down a level at a time
+                target = min(getattr(wiki, "tree_depth", 0), depth + 1)
+                while depth > target:
+                    items.append((None, -1))
+                    depth -= 1
+                items.append((option, target - depth))
+                depth = target
+        items.extend([(None, -1)] * depth)
+
+        context["widget"]["items"] = items
+        return context
+
+
 class SearchForm(forms.Form):
     q = forms.CharField(
         label="Query",
         widget=forms.TextInput(attrs={"placeholder": "Search"}),
     )
-    active_wikis = forms.ModelMultipleChoiceField(
+    active_wikis = WikiMultipleChoiceField(
         queryset=Wiki.objects.none(),
-        widget=forms.CheckboxSelectMultiple(),
+        widget=WikiCheckboxSelectMultiple(),
         required=False,
     )
-    archived_wikis = forms.ModelMultipleChoiceField(
+    archived_wikis = WikiMultipleChoiceField(
         queryset=Wiki.objects.none(),
-        widget=forms.CheckboxSelectMultiple(),
+        widget=WikiCheckboxSelectMultiple(),
         required=False,
     )
 
@@ -69,11 +135,40 @@ class SearchForm(forms.Form):
 
 
 class WikiForm(forms.ModelForm):
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        parent = self.fields["parent"]
+        if app_settings.NESTED:
+            # Nest inside wikis the user manages
+            # Don't allow inside itself or its descendants
+            # Keep the current parent so editing doesn't lose it.
+            parents = (
+                Wiki.objects.none() if user is None else Wiki.objects.can_manage(user)
+            )
+            if self.instance.pk:
+                parents = parents.exclude(
+                    Q(pk=self.instance.pk)
+                    | Q(slug__startswith=f"{self.instance.slug}.")
+                )
+            if self.instance.parent_id:
+                parents = Wiki.objects.filter(
+                    Q(pk__in=parents.values("pk")) | Q(pk=self.instance.parent_id)
+                )
+            parent.queryset = parents
+        else:
+            # Not enabled - keep the wiki where it is
+            parent.queryset = Wiki.objects.filter(pk=self.instance.parent_id)
+            parent.disabled = True
+            parent.widget = forms.HiddenInput()
+
     class Meta:
         model = Wiki
+        field_classes = {"parent": WikiChoiceField}
         fields = [
             "title",
-            "slug",
+            "slug_part",
+            "parent",
             "description",
             "logo",
             "archived",

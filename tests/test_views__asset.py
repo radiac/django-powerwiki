@@ -13,7 +13,9 @@ from django_powerwiki.models import Asset, Page, Wiki, WikiUserPermission
 
 @pytest.fixture
 def wiki(db):
-    return baker.make(Wiki, slug="slug", title="Wiki", perm_read=constants.PERM_PUBLIC)
+    return baker.make(
+        Wiki, slug_part="slug", title="Wiki", perm_read=constants.PERM_PUBLIC
+    )
 
 
 @pytest.fixture
@@ -42,7 +44,7 @@ def test_asset__uppercase_name__redirects_to_lowercase(client, wiki, image):
 
 
 def test_asset__other_wiki__404(client, wiki, image):
-    other = baker.make(Wiki, slug="other", perm_read=constants.PERM_PUBLIC)
+    other = baker.make(Wiki, slug_part="other", perm_read=constants.PERM_PUBLIC)
     assert client.get(asset_url(other, "logo")).status_code == 404
 
 

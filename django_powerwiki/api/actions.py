@@ -63,12 +63,16 @@ def action_list_wikis(api_key, offset=0):
     """
     # Titles aren't unique, so order by slug too to keep paging stable
     wikis, next_offset = paginate(
-        Wiki.objects.can_api_read(api_key).order_by("title", "slug"), offset
+        Wiki.objects.can_api_read(api_key)
+        .select_related("parent")
+        .order_by("title", "slug"),
+        offset,
     )
     return {
         "results": [
             {
                 "slug": w.slug,
+                "parent": w.parent.slug if w.parent_id else None,
                 "title": w.title,
                 "description": w.description,
                 "archived": w.archived,
@@ -125,7 +129,7 @@ def action_search(
 
     accessible = Wiki.objects.can_api_read(api_key)
     if wiki_slugs:
-        accessible = accessible.filter(slug__in=wiki_slugs)
+        accessible = accessible.in_trees(wiki_slugs)
 
     # Fetch one more than we need, to see if there is a next page
     pages = list(

@@ -19,7 +19,7 @@ def test_default_setting__is_an_available_engine():
 
 
 def test_new_wiki__defaults_to_markdown(db):
-    wiki = Wiki.objects.create(title="Wiki", slug="wiki")
+    wiki = Wiki.objects.create(title="Wiki", slug_part="wiki")
     wiki.refresh_from_db()
     assert wiki.markup_engine == MARKDOWN
 
@@ -31,7 +31,7 @@ def test_new_page__defaults_to_markdown(wiki):
 
 
 def test_explicit_engine__is_kept(db):
-    wiki = Wiki.objects.create(title="Wiki", slug="wiki", markup_engine=REST)
+    wiki = Wiki.objects.create(title="Wiki", slug_part="wiki", markup_engine=REST)
     page = Page.objects.create(wiki=wiki, path="page", title="Page", markup_engine=REST)
     wiki.refresh_from_db()
     page.refresh_from_db()

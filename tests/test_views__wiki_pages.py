@@ -13,7 +13,9 @@ from django_powerwiki.models import Asset, Page, Wiki
 
 @pytest.fixture
 def wiki(db):
-    return baker.make(Wiki, slug="slug", title="Wiki", perm_read=constants.PERM_PUBLIC)
+    return baker.make(
+        Wiki, slug_part="slug", title="Wiki", perm_read=constants.PERM_PUBLIC
+    )
 
 
 def pages_url(wiki):
@@ -90,7 +92,7 @@ def test_pages__titles_escaped(client, wiki):
 
 
 def test_pages__other_wiki_pages__not_listed(client, wiki):
-    other = baker.make(Wiki, slug="other", perm_read=constants.PERM_PUBLIC)
+    other = baker.make(Wiki, slug_part="other", perm_read=constants.PERM_PUBLIC)
     baker.make(Page, wiki=other, path="secret", title="Other Wiki Page")
     assert "Other Wiki Page" not in client.get(pages_url(wiki)).content.decode()
 
@@ -114,7 +116,7 @@ def test_assets__none__says_so(client, wiki):
 
 
 def test_assets__other_wiki_assets__not_listed(client, wiki):
-    other = baker.make(Wiki, slug="other", perm_read=constants.PERM_PUBLIC)
+    other = baker.make(Wiki, slug_part="other", perm_read=constants.PERM_PUBLIC)
     make_asset(other, "elsewhere")
     assert "elsewhere" not in client.get(assets_url(wiki)).content.decode()
 

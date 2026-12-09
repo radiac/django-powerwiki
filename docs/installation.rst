@@ -206,6 +206,17 @@ Configuration
     Default is the strict list in ``django_powerwiki.constants.ALLOWED_HTML_DEFAULT``.
 
 
+``POWERWIKI_NESTED``
+    Allow wikis to be nested inside other wikis - see :ref:`nested-wikis`.
+
+    This only controls whether nested wikis can be created or moved. Existing nested
+    wikis are unchanged if you set this to False.
+
+    Default::
+
+        POWERWIKI_NESTED = False
+
+
 ``POWERWIKI_HTML_PARSER``
     HTML parser for BeautifulSoup. The default is the most supported, but there are
     faster parsers available if installed - see BeautifulSoup docs for more details.

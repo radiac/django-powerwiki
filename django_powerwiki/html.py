@@ -131,19 +131,18 @@ def find_wiki_url(url: str, wiki: Wiki, page: Page) -> Optional[Tuple[str, str, 
         # Relative to the root
         relative = normalised[len(wiki_root) :]
 
-        # Slugify the slugs
-        slugs = relative.split("/")
-        slugs = [slugify(slug) for slug in slugs]
-        relative = "/".join(slugs)
+        def slugify_path(path):
+            return "/".join(slugify(slug) for slug in path.split("/"))
 
         if app_settings.SINGLE_MODE:
-            return SCHEME_WIKI, wiki.slug, relative
+            return SCHEME_WIKI, wiki.slug, slugify_path(relative)
 
         elif "/" in relative:
+            # The wiki's slug has dots which slugify would strip
             wiki_slug, page_path = relative.split("/", 1)
-            return SCHEME_WIKI, wiki_slug, page_path
+            return SCHEME_WIKI, wiki_slug.lower(), slugify_path(page_path)
         else:
-            return SCHEME_WIKI, wiki.slug, relative
+            return SCHEME_WIKI, wiki.slug, slugify_path(relative)
 
     return
 

@@ -5,6 +5,7 @@ This is about the mechanics of powerwiki - what to send and what you get back - 
 about what to use a wiki for, which is up to whatever is using it.
 """
 
+from .. import app_settings
 from ..markup.loader import engine_field_choices, get_engine
 
 
@@ -28,11 +29,24 @@ LINKS = (
 
 PATHS = (
     "A wiki slug starts with a letter or number, then has letters, numbers, hyphens or"
-    " underscores. A page path is the page's address in the wiki: use lowercase"
-    " letters, numbers, hyphens and underscores, and '/' to put a page under another,"
-    " eg 'guides/setup' is a child of 'guides'. Each part of a path must start with a"
+    " underscores. A page path is the page's address in the wiki: use lowercase letters,"
+    " numbers, hyphens and underscores, and '/' to put a page under another, eg"
+    " 'guides/setup' is a child of 'guides'. Each part of a path must start with a"
     " letter or number. Use list_wikis for wiki slugs, and list_pages or search for page"
     " paths."
+)
+
+NESTING = (
+    "A wiki can be nested inside another. A nested wiki's slug has its parents' slugs"
+    " before its own, joined by dots, eg 'projects.alpha': always use the whole slug."
+    " Nesting wikis does two jobs. Within a topic, it groups information into separate"
+    " searchable containers: put related material in its own nested wiki, eg"
+    " 'projects.alpha', and you can search just that wiki, or search 'projects' to cover"
+    " it and everything nested inside it. Across topics, it arranges wikis into a"
+    " hierarchy so they are easy to find and organise; list_wikis shows each wiki's"
+    " parent. Prefer a nested wiki when content is a distinct body of material you"
+    " would want to search on its own, and pages (with '/' paths) when it belongs with"
+    " the rest of that wiki's content."
 )
 
 GET_PAGE = (
@@ -56,7 +70,7 @@ EDITING = (
 
 
 def get_help() -> dict:
-    return {
+    result = {
         "engines": [
             {
                 "name": name,
@@ -71,3 +85,7 @@ def get_help() -> dict:
         "get_page": GET_PAGE,
         "editing": EDITING,
     }
+    # Only advise on using nested wikis when they can be created
+    if app_settings.NESTED:
+        result["nesting"] = NESTING
+    return result

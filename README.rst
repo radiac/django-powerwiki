@@ -18,16 +18,21 @@ A wiki system for Django 5.2+ on Python 3.11+.
 .. image:: https://codecov.io/gh/radiac/django-powerwiki/branch/develop/graph/badge.svg?token=5VZNPABZ7E
     :target: https://codecov.io/gh/radiac/django-powerwiki
 
+Powerwiki lets you run a single wiki or multiple wikis to help you organise your data
+and control access. It also has an API so you can integrate it with other software, and
+MCP support so it can function as a human-friendly knowledge base for your LLM.
+
 
 Features
 ========
 
 * Run one or multiple wikis from one installation
 * Full control over who can read and edit content, by user or group
-* Create pages in Markdown, reStructuredText, plain text, or extend with a custom format
+* Create pages in Markdown, reStructuredText, HTML, plain text, or a custom engine
 * Syntax highlighting using CodeMirror
 * Flexible responsive layout
 * In-document navigation, full text search, assets support and more
+* Support for nested wikis for data organisation and fine-grained access control
 * REST API, with API keys which can be limited to specific wikis
 * MCP server, for use with LLMs
 

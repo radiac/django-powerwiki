@@ -93,7 +93,8 @@ Relational links to wiki pages will be treated as ``wiki:`` links, but relative 
 current page rather than wiki root.
 
 Wiki slugs must start with an alphanumeric character and can only contain letters,
-numbers and dashes.
+numbers and dashes. For a :ref:`nested wiki <nested-wikis>`, use its whole slug, which
+joins the slugs of its parents with dots, eg ``[[wiki:projects.alpha:path]]``.
 
 Page paths can be arranged in a hierarchy with ``/``, but each slug must start with an
 alphanumeric character. Asset names must also start with an alphanumeric character. Page
@@ -148,6 +149,41 @@ Staff can add a wiki from the wiki index. Each wiki navigation then has:
 
 Superusers and staff can see these, as can normal users who have been granted manage
 permission over the wiki.
+
+.. _nested-wikis:
+
+Nested wikis
+------------
+
+A wiki can be nested inside another wiki - useful for organising and managing large
+knowledge bases, and for managing access to subsets.
+
+It is an unusual feature for a wiki, and if you don't know why you'd want it, you
+probably don't need it - which is why ``POWERWIKI_NESTED = False`` by default.
+
+To let people create nested wikis, set ``POWERWIKI_NESTED = True`` - see
+:doc:`installation`. Managers will then see a *Parent* field when they add a wiki or
+change its settings, listing the wikis they can manage.
+
+Nested wiki slugs take the format ``parent_slug.slug_part`` - for example ``alpha``
+inside ``projects`` has the slug ``projects.alpha``, and a wiki inside that called
+``notes`` is ``projects.alpha.notes``. Nesting can go as deep as you like.
+
+The slug is the wiki's identity everywhere: in urls (``/wiki/projects.alpha/``),
+in links (``[[wiki:projects.alpha:path]]``), in the API and MCP server, and in media
+paths. The ``slug_part`` only needs to be unique among siblings, so ``projects.notes``
+and ``people.notes`` can both exist.
+
+If you rename a wiki or move it to another parent, the slugs of everything nested
+inside it change with it. Old urls and links will stop working, and existing asset
+files are not moved.
+
+The wiki index shows nested wikis indented below their parent. Searching a wiki also
+searches the wikis nested inside it, and in the search filter, ticking a wiki ticks the
+wikis inside it.
+
+Permissions are inherited - granting access to a wiki also grants access to all its
+descendants.
 
 Note that by default only staff and superusers can add users to the wiki permissions.
 Managers can only see users already associated with the wiki. If you want managers to

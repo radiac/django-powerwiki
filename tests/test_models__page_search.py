@@ -64,7 +64,7 @@ def test_search__blank_query__empty(pages, query):
 
 def test_search__can_be_filtered_first(pages, wiki):
     other = baker.make(
-        Page, wiki=baker.make("powerwiki.Wiki", slug="other"), title="Fox"
+        Page, wiki=baker.make("powerwiki.Wiki", slug_part="other"), title="Fox"
     )
     assert paths(Page.objects.filter(wiki=wiki).search("fox")) == {"both", "title"}
     assert other.path not in paths(Page.objects.filter(wiki=wiki).search("fox"))

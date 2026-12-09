@@ -134,7 +134,8 @@ class SearchParams(msgspec.Struct):
     query: Arg(str, "Words to search for in page titles and content")
     wiki_slugs: Arg(
         Optional[list[str]],
-        "Slugs of the wikis to search. Leave out to search every wiki you can read.",
+        "Slugs of the wikis to search, each including any wikis nested inside it. Leave"
+        " out to search every wiki you can read.",
     ) = None
     limit: Arg(
         int,
@@ -215,7 +216,9 @@ def help_tool(request):
 @server.tool(
     description=(
         "List the wikis you can read, ordered by title. Each has a slug (use this to"
-        " refer to the wiki in other tools), title, description, archived flag and"
+        " refer to the wiki in other tools; for a nested wiki it includes its parents,"
+        " eg 'projects.alpha'), parent (the slug of the wiki it is nested inside, or"
+        " null), title, description, archived flag and"
         " markup_engine, which is the engine the wiki's pages are normally written in."
         + PAGING
     ),

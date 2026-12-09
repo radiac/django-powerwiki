@@ -55,6 +55,19 @@
         checkbox.checked = toggleBox.checked;
       });
     });
+
+    // Ticking a wiki ticks the wikis nested inside it, which follow it in a child div
+    checkboxes.forEach(checkbox => {
+      checkbox.addEventListener('change', e => {
+        const children = checkbox.closest('div').nextElementSibling;
+        if (children && children.classList.contains('powerwiki__child')) {
+          children.querySelectorAll('input[type="checkbox"]').forEach(nested => {
+            nested.checked = checkbox.checked;
+          });
+        }
+        refresh();
+      });
+    });
   }
   addToggleAll('id_active_wikis', 'Active');
   addToggleAll('id_archived_wikis', 'Archived');

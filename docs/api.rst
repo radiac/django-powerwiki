@@ -64,6 +64,7 @@ Returns the wikis the API key can read, ordered by title, 1000 at a time.
       "results": [
         {
           "slug": "my-wiki",
+          "parent": null,
           "title": "My Wiki",
           "description": "...",
           "archived": false,
@@ -75,6 +76,9 @@ Returns the wikis the API key can read, ordered by title, 1000 at a time.
 
 **Data**:
 
+* ``slug`` - the wiki's slug. For a :ref:`nested wiki <nested-wikis>` it includes its
+  parents, eg ``projects.alpha``. Use this when an endpoint takes a ``<wiki_slug>``.
+* ``parent`` - the slug of the parent wiki, or ``null``
 * ``markup_engine`` - the name of the wiki's default markup engine
 * ``next`` - the full URL of the next page of wikis, or ``null`` if there are no more.
 
@@ -254,8 +258,8 @@ Searches across one or more wikis. Results are filtered to wikis the key has acc
 **Parameters**:
 
 * ``q=<query>`` - what to search for. Required.
-* ``wiki=<slug>`` - wiki to search. Repeat to search multiple wikis, omit to search all
-  accessible wikis.
+* ``wiki=<slug>`` - wiki to search, including any wikis nested inside it. Repeat to
+  search multiple wikis, omit to search all accessible wikis.
 * ``limit=<n>`` - number of results per page, between 1 and 200. 50 by default.
 * ``offset=<n>`` - number of results to skip (negative is treated as 0)
 

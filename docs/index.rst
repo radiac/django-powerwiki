@@ -10,6 +10,7 @@ Contents
 
     installation
     usage
+    internals
     commands
     api
     mcp

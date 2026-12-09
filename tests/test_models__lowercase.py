@@ -12,14 +12,14 @@ from django_powerwiki.models import Asset, Page, Wiki
 
 @pytest.fixture
 def wiki(db):
-    return baker.make(Wiki, slug="slug", perm_read=constants.PERM_PUBLIC)
+    return baker.make(Wiki, slug_part="slug", perm_read=constants.PERM_PUBLIC)
 
 
 # Saving
 
 
 def test_wiki_save__slug_lowercased(db):
-    wiki = Wiki.objects.create(title="W", slug="MyWiki")
+    wiki = Wiki.objects.create(title="W", slug_part="MyWiki")
     assert wiki.slug == "mywiki"
     assert Wiki.objects.get().slug == "mywiki"
 
@@ -95,4 +95,4 @@ def test_wiki_full_clean__duplicate_slug_in_other_case__rejected(wiki):
     from django.core.exceptions import ValidationError
 
     with pytest.raises(ValidationError):
-        Wiki(title="T", slug="SLUG").full_clean(exclude=["logo"])
+        Wiki(title="T", slug_part="SLUG").full_clean(exclude=["logo"])

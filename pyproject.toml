@@ -41,7 +41,7 @@ dependencies = [
 [project.urls]
 Homepage = "https://radiac.net/projects/django-powerwiki/"
 Documentation = "https://django-powerwiki.readthedocs.io/en/latest/"
-Changelog = "https://django-powerwiki.readthedocs.io/en/latest/changelog.html"
+Changelog = "https://django-powerwiki.readthedocs.io/en/latest/changelog/"
 Repository = "https://github.com/radiac/django-powerwiki"
 Issues = "https://github.com/radiac/django-powerwiki/issues"
 
@@ -59,7 +59,7 @@ dev = [
     # Docs
     "sphinx",
     "sphinx-autobuild",
-    "sphinx_radiac_theme @ git+https://github.com/radiac/sphinx_radiac_theme.git",
+    "furo-radiac @ git+https://github.com/radiac/furo-radiac.git",
 ]
 
 [tool.setuptools]

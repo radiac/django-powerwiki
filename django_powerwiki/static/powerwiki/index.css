@@ -404,6 +404,14 @@ body.powerwiki_search .powerwiki__content ul {
     & .powerwiki__toggler {
       margin-left: 0;
     }
+
+    &>.powerwiki__child {
+      margin-left: 2rem;
+    }
+
+    & .powerwiki__child .powerwiki__child {
+      margin-left: 1rem;
+    }
   }
 }
 
@@ -451,6 +459,7 @@ body.powerwiki_index .powerwiki__content {
 }
 
 body.powerwiki_index .powerwiki__list a {
+  margin-left: calc(var(--powerwiki-depth, 0) * 2rem);
   display: grid;
   grid-template-columns: 100px auto;
   grid-template-rows: auto 1fr;

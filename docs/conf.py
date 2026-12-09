@@ -43,7 +43,7 @@ release = find_version("..", "django_powerwiki", "__init__.py")
 
 # -- General configuration ---------------------------------------------------
 extensions = [
-    "sphinx_radiac_theme",
+    "furo_radiac",
 ]
 
 templates_path = ["_templates"]
@@ -53,19 +53,8 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
-html_theme = "sphinx_radiac_theme"
-html_static_path = ["_static"]
+html_theme = "furo_radiac"
 
 html_theme_options = {
-    "logo_only": False,
-    "display_version": True,
-    # Toc options
-    "collapse_navigation": True,
-    "sticky_navigation": True,
-    "navigation_depth": 4,
-    "includehidden": True,
-    "titles_only": False,
-    # radiac.net theme
-    "radiac_project_slug": "django-powerwiki",
-    "radiac_project_name": "django-powerwiki",
+    "project_slug": "django-powerwiki",
 }

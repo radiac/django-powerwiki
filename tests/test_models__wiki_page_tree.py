@@ -77,7 +77,7 @@ def test_page_tree__existing_parent__not_marked_missing(wiki):
 
 
 def test_page_tree__other_wikis_pages__excluded(wiki):
-    other = baker.make(Wiki, slug="other")
+    other = baker.make(Wiki, slug_part="other")
     make_pages(wiki, "mine")
     make_pages(other, "theirs")
     assert [node["title"] for node in wiki.page_tree()] == ["Mine"]

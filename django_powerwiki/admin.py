@@ -11,7 +11,8 @@ class WikiUserPermissionInline(admin.TabularInline):
 
 class WikiAdmin(admin.ModelAdmin):
     list_display = ["title", "slug", "perm_read", "perm_edit", "perm_manage"]
-    prepopulated_fields = {"slug": ("title",)}
+    readonly_fields = ["slug"]
+    prepopulated_fields = {"slug_part": ("title",)}
     inlines = [
         WikiUserPermissionInline,
     ]

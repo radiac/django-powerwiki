@@ -7,7 +7,7 @@
     {% if active_wikis %}
       <div class="powerwiki__list">
         {% for wiki in active_wikis %}
-          <a href="{{ wiki.get_absolute_url }}">
+          <a href="{{ wiki.get_absolute_url }}"{% if wiki.tree_depth %} style="--powerwiki-depth: {{ wiki.tree_depth }}"{% endif %}>
             <h3>{{ wiki.title }}</h3>
             {% if wiki.logo %}
               <img src="{{ wiki.logo.url }}">
@@ -29,7 +29,7 @@
       {% endif %}
 
       {% for wiki in archived_wikis %}
-        <a href="{{ wiki.get_absolute_url }}">
+        <a href="{{ wiki.get_absolute_url }}"{% if wiki.tree_depth %} style="--powerwiki-depth: {{ wiki.tree_depth }}"{% endif %}>
           <h3>{{ wiki.title }}</h3>
           {% if wiki.logo %}
             <img src="{{ wiki.logo.url }}">

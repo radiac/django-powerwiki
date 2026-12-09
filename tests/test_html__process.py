@@ -64,8 +64,8 @@ def _link_html(slugs):
 
 
 def test_process__links_to_unreadable_wikis__not_resolved(wiki, page):
-    public = baker.make(Wiki, slug="open", perm_read=constants.PERM_PUBLIC)
-    private = baker.make(Wiki, slug="closed", perm_read=constants.PERM_SU)
+    public = baker.make(Wiki, slug_part="open", perm_read=constants.PERM_PUBLIC)
+    private = baker.make(Wiki, slug_part="closed", perm_read=constants.PERM_SU)
     baker.make(Page, wiki=public, path="target")
     baker.make(Page, wiki=private, path="target")
 
@@ -83,7 +83,7 @@ def test_process__links_to_unreadable_wikis__not_resolved(wiki, page):
 
 def test_process__links_to_user_permission_wiki__resolved(wiki, page):
     user = baker.make(get_user_model())
-    private = baker.make(Wiki, slug="closed", perm_read=constants.PERM_SU)
+    private = baker.make(Wiki, slug_part="closed", perm_read=constants.PERM_SU)
     baker.make(Page, wiki=private, path="target")
     baker.make(WikiUserPermission, wiki=private, user=user)
 
@@ -100,7 +100,7 @@ def test_process__links_to_many_wikis__one_permission_query(wiki, page):
     user = baker.make(get_user_model())
     slugs = [f"w{i}" for i in range(10)]
     for slug in slugs:
-        baker.make(Wiki, slug=slug, perm_read=constants.PERM_SU)
+        baker.make(Wiki, slug_part=slug, perm_read=constants.PERM_SU)
 
     with CaptureQueriesContext(connection) as ctx:
         process(_link_html(slugs), wiki=wiki, page=page, user=user)
@@ -124,7 +124,7 @@ def _asset_html(slug, name):
 
 
 def test_process__asset_in_readable_wiki__resolved(wiki, page):
-    public = baker.make(Wiki, slug="open", perm_read=constants.PERM_PUBLIC)
+    public = baker.make(Wiki, slug_part="open", perm_read=constants.PERM_PUBLIC)
     asset = baker.make(Asset, wiki=public, name="pic", _create_files=True)
 
     processed = process(
@@ -137,7 +137,7 @@ def test_process__asset_in_readable_wiki__resolved(wiki, page):
 
 
 def test_process__asset_in_unreadable_wiki__not_resolved(wiki, page):
-    private = baker.make(Wiki, slug="closed", perm_read=constants.PERM_SU)
+    private = baker.make(Wiki, slug_part="closed", perm_read=constants.PERM_SU)
     baker.make(Asset, wiki=private, name="pic", _create_files=True)
 
     processed = process(
@@ -151,7 +151,7 @@ def test_process__asset_in_unreadable_wiki__not_resolved(wiki, page):
 
 
 def test_process__unreadable_wiki_asset__same_as_asset_which_does_not_exist(wiki, page):
-    private = baker.make(Wiki, slug="closed", perm_read=constants.PERM_SU)
+    private = baker.make(Wiki, slug_part="closed", perm_read=constants.PERM_SU)
     baker.make(Asset, wiki=private, name="real", _create_files=True)
 
     def render(name):
@@ -167,7 +167,7 @@ def test_process__unreadable_wiki_asset__same_as_asset_which_does_not_exist(wiki
 
 def test_process__asset_in_user_permission_wiki__resolved(wiki, page):
     user = baker.make(get_user_model())
-    private = baker.make(Wiki, slug="closed", perm_read=constants.PERM_SU)
+    private = baker.make(Wiki, slug_part="closed", perm_read=constants.PERM_SU)
     asset = baker.make(Asset, wiki=private, name="pic", _create_files=True)
     baker.make(WikiUserPermission, wiki=private, user=user)
 
@@ -181,7 +181,7 @@ def test_process__assets_in_many_wikis__one_permission_query(wiki, page):
     user = baker.make(get_user_model())
     slugs = [f"w{i}" for i in range(10)]
     for slug in slugs:
-        baker.make(Wiki, slug=slug, perm_read=constants.PERM_SU)
+        baker.make(Wiki, slug_part=slug, perm_read=constants.PERM_SU)
     html = "".join(_asset_html(slug, "pic") for slug in slugs)
 
     with CaptureQueriesContext(connection) as ctx:

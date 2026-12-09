@@ -13,7 +13,9 @@ from django_powerwiki.models import Page, Wiki, WikiUserPermission
 
 @pytest.fixture
 def wiki(db):
-    return baker.make(Wiki, slug="slug", title="Wiki", perm_read=constants.PERM_PUBLIC)
+    return baker.make(
+        Wiki, slug_part="slug", title="Wiki", perm_read=constants.PERM_PUBLIC
+    )
 
 
 @pytest.fixture
@@ -63,7 +65,7 @@ def test_backlinks__titles_escaped(client, wiki, target):
 
 def test_backlinks__from_other_readable_wiki__prefixed_with_wiki_title(client, target):
     other = baker.make(
-        Wiki, slug="other", title="Other Wiki", perm_read=constants.PERM_PUBLIC
+        Wiki, slug_part="other", title="Other Wiki", perm_read=constants.PERM_PUBLIC
     )
     baker.make(
         Page, wiki=other, path="src", title="Source", content="[x](wiki:slug:target)"
@@ -73,7 +75,7 @@ def test_backlinks__from_other_readable_wiki__prefixed_with_wiki_title(client, t
 
 def test_backlinks__from_unreadable_wiki__hidden(client, target):
     secret = baker.make(
-        Wiki, slug="secret", title="Secret", perm_read=constants.PERM_SU
+        Wiki, slug_part="secret", title="Secret", perm_read=constants.PERM_SU
     )
     baker.make(
         Page,
@@ -89,7 +91,7 @@ def test_backlinks__from_unreadable_wiki__hidden(client, target):
 
 def test_backlinks__from_wiki_user_can_read__shown(client, target):
     secret = baker.make(
-        Wiki, slug="secret", title="Secret", perm_read=constants.PERM_SU
+        Wiki, slug_part="secret", title="Secret", perm_read=constants.PERM_SU
     )
     baker.make(
         Page,
@@ -105,7 +107,7 @@ def test_backlinks__from_wiki_user_can_read__shown(client, target):
 
 
 def test_backlinks__only_counts_readable(client, wiki, target):
-    secret = baker.make(Wiki, slug="secret", perm_read=constants.PERM_SU)
+    secret = baker.make(Wiki, slug_part="secret", perm_read=constants.PERM_SU)
     baker.make(Page, wiki=secret, path="s", content="[x](wiki:slug:target)")
     baker.make(Page, wiki=wiki, path="p", title="Public", content="[x](wiki:target)")
     assert "1 page links here" in show(client, target)

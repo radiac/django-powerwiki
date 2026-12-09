@@ -31,7 +31,9 @@ def logged_in(client, user):
 
 @pytest.fixture
 def wiki(db):
-    return baker.make(Wiki, slug="slug", title="Wiki", perm_read=constants.PERM_PUBLIC)
+    return baker.make(
+        Wiki, slug_part="slug", title="Wiki", perm_read=constants.PERM_PUBLIC
+    )
 
 
 def formset_data(*rows, prefix="wiki_permissions"):

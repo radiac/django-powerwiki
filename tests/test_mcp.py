@@ -29,7 +29,10 @@ def user(db):
 @pytest.fixture
 def wiki(db):
     return baker.make(
-        Wiki, slug="w", perm_read=constants.PERM_PUBLIC, perm_edit=constants.PERM_PUBLIC
+        Wiki,
+        slug_part="w",
+        perm_read=constants.PERM_PUBLIC,
+        perm_edit=constants.PERM_PUBLIC,
     )
 
 
@@ -188,14 +191,14 @@ def test_list_wikis(client, user, wiki):
 
 
 def test_list_wikis__hides_unreadable(client, user, wiki):
-    baker.make(Wiki, slug="secret", perm_read=constants.PERM_SU)
+    baker.make(Wiki, slug_part="secret", perm_read=constants.PERM_SU)
     found = data(call(client, make_key(user), "list_wikis"))
     assert [w["slug"] for w in found["results"]] == ["w"]
 
 
 def test_list_wikis__paged(client, user, wiki, monkeypatch):
     monkeypatch.setattr(actions, "LIST_LIMIT", 1)
-    baker.make(Wiki, slug="x", title="X", perm_read=constants.PERM_PUBLIC)
+    baker.make(Wiki, slug_part="x", title="X", perm_read=constants.PERM_PUBLIC)
     raw = make_key(user)
     first = data(call(client, raw, "list_wikis"))
     assert len(first["results"]) == 1
@@ -242,7 +245,7 @@ def test_list_pages__missing_wiki__tool_error(client, user):
 
 
 def test_list_pages__key_for_other_wiki__tool_error(client, user, wiki):
-    other = baker.make(Wiki, slug="o", perm_read=constants.PERM_PUBLIC)
+    other = baker.make(Wiki, slug_part="o", perm_read=constants.PERM_PUBLIC)
     raw = make_key(user, wikis=[(other, False)])
     result = call(client, raw, "list_pages", {"wiki_slug": "w"})
     assert "not found" in error(result)
@@ -281,7 +284,7 @@ def test_search__limit_and_offset(client, user, wiki):
 
 
 def test_search__wiki_slugs(client, user, wiki):
-    other = baker.make(Wiki, slug="o", perm_read=constants.PERM_PUBLIC)
+    other = baker.make(Wiki, slug_part="o", perm_read=constants.PERM_PUBLIC)
     baker.make(Page, wiki=wiki, path="a", title="Zebra")
     baker.make(Page, wiki=other, path="b", title="Zebra")
     found = data(
@@ -291,7 +294,7 @@ def test_search__wiki_slugs(client, user, wiki):
 
 
 def test_search__only_readable_wikis(client, user, wiki):
-    secret = baker.make(Wiki, slug="secret", perm_read=constants.PERM_SU)
+    secret = baker.make(Wiki, slug_part="secret", perm_read=constants.PERM_SU)
     baker.make(Page, wiki=secret, path="a", title="Zebra")
     found = data(call(client, make_key(user), "search", {"query": "zebra"}))
     assert found["results"] == []
@@ -427,7 +430,10 @@ def test_create_page__exists__tool_error(client, user, wiki, page):
 
 def test_create_page__wiki_key_cannot_write__tool_error(client, user, wiki):
     other = baker.make(
-        Wiki, slug="o", perm_read=constants.PERM_PUBLIC, perm_edit=constants.PERM_PUBLIC
+        Wiki,
+        slug_part="o",
+        perm_read=constants.PERM_PUBLIC,
+        perm_edit=constants.PERM_PUBLIC,
     )
     raw = make_key(user, wikis=[(wiki, False), (other, True)])
     result = call(
@@ -462,7 +468,10 @@ def test_create_page__wiki_key_cannot_write__tool_error(client, user, wiki):
 
 def test_create_page__user_cannot_edit__tool_error(client, user):
     read_only = baker.make(
-        Wiki, slug="ro", perm_read=constants.PERM_PUBLIC, perm_edit=constants.PERM_SU
+        Wiki,
+        slug_part="ro",
+        perm_read=constants.PERM_PUBLIC,
+        perm_edit=constants.PERM_SU,
     )
     result = call(
         client,
@@ -693,6 +702,13 @@ def test_help__explains_how_to_call_the_tools(client, user):
     assert "list_wikis" in found["editing"]
 
 
+def test_help__nesting_advice_only_when_nesting_enabled(client, user, settings):
+    settings.POWERWIKI_NESTED = False
+    assert "nesting" not in help_result(client, user)
+    settings.POWERWIKI_NESTED = True
+    assert "nesting" in help_result(client, user)
+
+
 def test_instructions_and_write_tools__point_at_get_help_result(client, user):
     init = rpc(
         client,
@@ -708,3 +724,38 @@ def test_instructions_and_write_tools__point_at_get_help_result(client, user):
     tools = tool_definitions(client, make_key(user, can_write=True))
     assert "help" in tools["create_page"]["description"]
     assert "help" in tools["update_page"]["description"]
+
+
+# nested wikis
+
+
+@pytest.fixture
+def tree(db):
+    kwargs = {"perm_read": constants.PERM_PUBLIC, "perm_edit": constants.PERM_PUBLIC}
+    a = Wiki.objects.create(title="A", slug_part="a", **kwargs)
+    b = Wiki.objects.create(title="B", slug_part="b", parent=a, **kwargs)
+    return a, b
+
+
+def test_nested__list_wikis__parent(client, user, tree):
+    found = data(call(client, make_key(user), "list_wikis"))
+    assert {w["slug"]: w["parent"] for w in found["results"]} == {"a": None, "a.b": "a"}
+
+
+def test_nested__search__wiki_slugs_include_descendants(client, user, tree):
+    a, b = tree
+    for wiki in tree:
+        baker.make(Page, wiki=wiki, path="p", title="Zebra", content="stripes")
+    found = data(
+        call(client, make_key(user), "search", {"query": "zebra", "wiki_slugs": ["a"]})
+    )
+    assert {r["wiki_slug"] for r in found["results"]} == {"a", "a.b"}
+
+
+def test_nested__get_page(client, user, tree):
+    a, b = tree
+    baker.make(Page, wiki=b, path="p", title="P", content="hi")
+    got = data(
+        call(client, make_key(user), "get_page", {"wiki_slug": "a.b", "page_path": "p"})
+    )
+    assert got["wiki_slug"] == "a.b"
