@@ -5,7 +5,7 @@ Powerwiki utils
 import re
 
 from django.urls import reverse
-from django.utils.safestring import mark_safe
+from django.utils.text import slugify
 
 from . import app_settings, constants
 
@@ -49,12 +49,11 @@ def reverse_to_page(view, wiki_slug, page_path=None):
     return reverse(view, kwargs=kwargs)
 
 
-def wikipathify(value):
+def slugify_path(value: str) -> str:
     """
-    Like django.utils.text.slugify, but supports sub-pages
+    Slugify each part of a path, dropping any which are empty
     """
-    value = re.sub(r"(^/|[^\w\s/-]|/$)", "", value).strip().lower()
-    return mark_safe(re.sub(r"[-\s]+", "-", value))
+    return "/".join(filter(None, (slugify(part) for part in value.split("/"))))
 
 
 def title_from_path(value):

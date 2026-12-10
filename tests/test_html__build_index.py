@@ -36,6 +36,11 @@ def test_build_index__children_only_sorted_by_title(wiki, tree):
     assert 'class="powerwiki__index"' in html
 
 
+def test_build_index__path_any_case(wiki, tree):
+    html = build_index(wiki, "A", AnonymousUser())
+    assert titles(html) == ["One", "Two"]
+
+
 def test_build_index__no_children__empty_string(wiki, tree):
     assert build_index(wiki, "b", AnonymousUser()) == ""
 

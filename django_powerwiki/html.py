@@ -10,7 +10,6 @@ from urllib.parse import urljoin, urlparse
 
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
-from django.template.defaultfilters import slugify
 from django.utils.html import escape
 from django.urls import Resolver404, resolve, reverse
 
@@ -31,6 +30,7 @@ from .constants import (
     WIKI_SLUG_PATTERN,
 )
 from .models import Asset, Page, Wiki
+from .utils import slugify_path
 
 
 re_valid_wiki_slug = re.compile(rf"^{WIKI_SLUG_PATTERN}$")
@@ -90,7 +90,7 @@ def parse_url(url: str, wiki: Wiki, page: Page) -> Optional[Tuple[str, str, str]
         raise ValidationError(f"Asset link {url} has an invalid asset name")
 
     # Ensure path is slugified
-    page_path = "/".join([slugify(slug) for slug in page_path.split("/") if slug])
+    page_path = slugify_path(page_path)
 
     return scheme, wiki_slug, page_path
 
@@ -131,9 +131,6 @@ def find_wiki_url(url: str, wiki: Wiki, page: Page) -> Optional[Tuple[str, str, 
         # Relative to the root
         relative = normalised[len(wiki_root) :]
 
-        def slugify_path(path):
-            return "/".join(slugify(slug) for slug in path.split("/"))
-
         if app_settings.SINGLE_MODE:
             return SCHEME_WIKI, wiki.slug, slugify_path(relative)
 
@@ -172,7 +169,7 @@ def build_index(wiki: Wiki, path: str, user: AbstractUser) -> str:
     if path:
         child_depth = path.count("/") + 1
         pages = Page.objects.filter(
-            wiki=wiki, path__startswith=f"{path}/", depth=child_depth
+            wiki=wiki, path__istartswith=f"{path}/", depth=child_depth
         ).order_by("title")
     else:
         pages = Page.objects.filter(wiki=wiki, depth=0).order_by("title")

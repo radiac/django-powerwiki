@@ -153,7 +153,7 @@ class WikiQuerySet(models.QuerySet):
         """
         rules = models.Q(pk__in=[])
         for slug in slugs:
-            rules |= models.Q(slug=slug) | models.Q(slug__startswith=f"{slug}.")
+            rules |= models.Q(slug=slug) | models.Q(slug__istartswith=f"{slug}.")
         return self.filter(rules)
 
 

@@ -5,20 +5,20 @@ from docutils import nodes, utils
 from docutils.core import publish_parts
 from docutils.parsers.rst.roles import _roles, set_implicit_options
 
-from ..utils import wikipathify
+from ..utils import slugify_path
 from .base import MarkupEngine
 
 
 def role_link_wiki(name, rawtext, text, lineno, inliner, options={}, content=[]):
     node = nodes.reference(
-        rawtext, utils.unescape(text), refuri=wikipathify(text), **options
+        rawtext, utils.unescape(text), refuri=slugify_path(text), **options
     )
     return [node], []
 
 
 def role_link_asset(name, rawtext, text, lineno, inliner, options={}, content=[]):
     node = nodes.reference(
-        rawtext, utils.unescape(text), refuri=f"asset:{wikipathify(text)}", **options
+        rawtext, utils.unescape(text), refuri=f"asset:{slugify_path(text)}", **options
     )
     return [node], []
 

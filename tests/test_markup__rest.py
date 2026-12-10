@@ -14,6 +14,11 @@ def test_to_html__wiki_role():
     assert 'href="some-page"' in html
 
 
+def test_to_html__wiki_role__sub_page():
+    html = render(":wiki:`Guides/Setup Steps`")
+    assert 'href="guides/setup-steps"' in html
+
+
 def test_to_html__asset_role():
     html = render(":asset:`Some Image`")
     assert 'href="asset:some-image"' in html
