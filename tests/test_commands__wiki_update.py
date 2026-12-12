@@ -63,3 +63,13 @@ def test_wiki_update__rebuilds_page_links(wiki):
     assert list(page.links.all()) == []
     run()
     assert list(page.links.all()) == [late]
+
+
+def test_rebuilds_search_text(wiki):
+    page = Page.objects.create(
+        wiki=wiki, path="p", title="P", content="**bold**", markup_engine="markdown"
+    )
+    Page.objects.filter(pk=page.pk).update(search_text="")
+    call_command("wiki_update")
+    page.refresh_from_db()
+    assert page.search_text == "bold"

@@ -4,7 +4,7 @@ from django_powerwiki.models import Page
 
 
 class Command(BaseCommand):
-    help = "Rebuild wiki caches"
+    help = "Rebuild wiki caches: asset usage, links and search text"
 
     def add_arguments(self, parser):
         parser.add_argument("--wiki", type=str, help="Limit to a specific wiki slug")

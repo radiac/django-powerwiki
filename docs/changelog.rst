@@ -22,6 +22,7 @@ Features:
 * Wiki management views with new permission control
 * New views listing a wiki's pages as a tree
 * Pages which don't exist list their child pages
+* Improved searching using cached rendered content
 * Improved search when postgres isn't installed
 * New ``wiki_update`` management command to refresh caches - see :doc:`commands`
 
@@ -52,6 +53,8 @@ Bugfix:
 
 Upgrading from 0.5.1
 ~~~~~~~~~~~~~~~~~~~~
+
+* Run ``manage.py wiki_update`` after migrating to update cached data, needed for search
 
 * The Python package name has changed from ``powerwiki`` to ``django_powerwiki``, to be
   consistent with Django's updated

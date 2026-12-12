@@ -4,6 +4,7 @@ result gets a snippet with the first match highlighted
 """
 
 import pytest
+from django.contrib.auth.models import AnonymousUser
 from django.db import models
 from model_bakery import baker
 
@@ -183,3 +184,53 @@ def test_search__no_snippets__empty_query__returns_empty_queryset(wiki, pages):
 def test_add_snippets__without_query__no_snippets_added(wiki, pages):
     (page,) = Page.objects.filter(path="both").add_snippets()
     assert not hasattr(page, "snippet")
+
+
+# Search the rendered text, not the markup
+
+
+def make_page(wiki, path="p", **kwargs):
+    return Page.objects.create(wiki=wiki, path=path, **kwargs)
+
+
+def test_search_text__rendered_without_markup(wiki):
+    page = make_page(
+        wiki,
+        title="P",
+        content="Some **bold** text with a [link](https://example.com/)",
+        markup_engine="markdown",
+    )
+    page.refresh_from_db()
+    assert "bold" in page.search_text
+    assert "*" not in page.search_text
+    assert "https://example.com" not in page.search_text
+    assert "link" in page.search_text
+
+
+def test_search_text__link_target_not_searchable(wiki):
+    page = make_page(
+        wiki,
+        title="P",
+        content="[Click here](https://example.com/secret-path)",
+        markup_engine="markdown",
+    )
+    assert list(Page.objects.search("click", snippets=False)) == [page]
+    assert list(Page.objects.search("secret-path", snippets=False)) == []
+
+
+def test_search_text__snippet_uses_rendered_text(wiki):
+    page = make_page(
+        wiki, title="P", content="Some **bold** needle here", markup_engine="markdown"
+    )
+    result = list(Page.objects.search("needle"))[0]
+    assert result == page
+    assert "**" not in result.snippet
+
+
+def test_search_text__excludes_index_listings(wiki):
+    parent = make_page(wiki, path="parent", title="Parent", content="[[index:]]")
+    make_page(wiki, path="parent/child", title="Uniquechild")
+    parent.update_cache()
+    parent.refresh_from_db()
+    assert "Uniquechild" in str(parent.render_content(AnonymousUser()))
+    assert "Uniquechild" not in parent.search_text

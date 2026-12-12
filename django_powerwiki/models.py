@@ -673,7 +673,9 @@ class PageQuerySet(models.QuerySet):
             q = models.Q()
             title_match = models.Q()
             for term in terms:
-                q &= models.Q(title__icontains=term) | models.Q(content__icontains=term)
+                q &= models.Q(title__icontains=term) | models.Q(
+                    search_text__icontains=term
+                )
                 title_match |= models.Q(title__icontains=term)
             results = (
                 self.filter(q)
@@ -691,12 +693,12 @@ class PageQuerySet(models.QuerySet):
 
         # Postgres full text search
         search_vector = SearchVector("title", weight="A") + SearchVector(
-            "content", weight="B"
+            "search_text", weight="B"
         )
         search_query = SearchQuery(query)
 
         search_snippet = SearchHeadline(
-            "content",
+            "search_text",
             search_query,
             min_words=30,
             max_words=100,
@@ -752,6 +754,9 @@ class Page(models.Model):
         default=app_settings.MARKUP_ENGINE_DEFAULT,
         choices=engine_field_choices(),
     )
+
+    # Plain text of the rendered page, for search - see ``update_cache``
+    search_text = models.TextField(blank=True, default="", editable=False)
 
     # Links from this `content` to other wiki pages
     links = models.ManyToManyField(
@@ -816,7 +821,7 @@ class Page(models.Model):
 
         Used by non-postgres search
         """
-        content = self.content
+        content = self.search_text
         lower_content = content.lower()
         # Find the earliest match of any term
         pos = -1
@@ -900,6 +905,10 @@ class Page(models.Model):
         for wiki_slug, path in pages:
             match_pages |= models.Q(wiki__slug=wiki_slug, path=path)
         self.links.set(Page.objects.filter(match_pages))
+
+        # Strip tags and clean whitespace
+        self.search_text = " ".join(soup.get_text(" ").split())
+        Page.objects.filter(pk=self.pk).update(search_text=self.search_text)
 
 
 def asset_upload_to(asset, filename):

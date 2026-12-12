@@ -295,6 +295,8 @@ def test_page__tag_gets_cache_flag(wiki, clean_registry):
     page = make_page(wiki, "[[flag:]]")
     assert "view" in render(page)
     assert "cache" in render(page, cache=True)
+    page.refresh_from_db()
+    assert page.search_text == "cache"
 
 
 def test_page__tag_can_return_block(wiki, clean_registry):
@@ -318,11 +320,13 @@ def test_page__invalid_tag_shows_error(wiki):
     assert "[[nope:z]]" in html
 
 
-def test_page__index_not_part_of_cached_data(wiki):
+def test_page__index_not_searchable(wiki):
     Page.objects.create(wiki=wiki, path="p/child", title="Uniquechild")
     page = make_page(wiki, "Intro [[index:]]")
     assert "Uniquechild" in render(page)
     assert "Uniquechild" not in render(page, cache=True)
+    page.refresh_from_db()
+    assert page.search_text == "Intro"
 
 
 @pytest.mark.parametrize("engine", ["markdown", "plain", "html", "restructuredtext"])
