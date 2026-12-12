@@ -77,9 +77,9 @@ class WikiQuerySet(models.QuerySet):
 
     def filter_inherited(self, query: models.Q):
         """
-        Filter by an inherited state, eg permission
+        Filter by inherited state (eg permission)
 
-        Filter each wiki in this queryset by itself or its ancestors.
+        Applies the query to to each wiki in this queryset and its ancestors.
 
         For example, with ``a``, ``a.b`` and ``a.b.c``, a query which only ``a``
         matches returns all three. If ``a.b`` matches, it returns that and ``a.b.c``.
@@ -851,16 +851,19 @@ class Page(models.Model):
             )
         return snippet
 
-    def render_content(self, user: AbstractUser, base_url: str = ""):
+    def render_content(
+        self, user: AbstractUser, base_url: str = "", cache: bool = False
+    ):
         """
         Render the page to html for the user
 
-        If a base_url is set, the links and media will be made absolute, so the html
-        can be used outside the site.
+        Arguments:
+            base_url (str): If set, links and media will be absolute
+            cache (bool): If True, this is being used to build cached data
         """
         engine_class = get_engine(self.markup_engine)
         engine = engine_class(wiki=self.wiki, page=self)
-        html = engine.render(self.content, user=user)
+        html = engine.render(self.content, user=user, cache=cache)
         if base_url:
             from .html import make_absolute
 
@@ -873,7 +876,7 @@ class Page(models.Model):
         """
         from .html import find_resolved
 
-        html = str(self.render_content(AnonymousUser()))
+        html = str(self.render_content(AnonymousUser(), cache=True))
         soup = BeautifulSoup(html, features=app_settings.HTML_PARSER)
 
         # Find assets

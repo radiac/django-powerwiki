@@ -20,16 +20,11 @@ from .constants import (
     ASSET_NAME_PATTERN,
     PAGE_PATH_PATTERN,
     SCHEME_ASSET,
-    SCHEME_IMAGE,
-    SCHEME_INDEX,
     SCHEME_WIKI,
-    TAG_CLOSE,
-    TAG_LABEL_SEPARATOR,
-    TAG_OPEN,
-    TAG_SCHEME_SEPARATOR,
     WIKI_SLUG_PATTERN,
 )
 from .models import Asset, Page, Wiki
+from .tags import RenderContext, Tag, parse, render_tag, unprotect_escape
 from .utils import slugify_path
 
 
@@ -190,80 +185,30 @@ def build_index(wiki: Wiki, path: str, user: AbstractUser) -> str:
     return f'<ul class="powerwiki__index">{"".join(li)}</ul>'
 
 
-def process(html: str, wiki: Wiki, page: Page, user: AbstractUser):
+def process(html: str, wiki: Wiki, page: Page, user: AbstractUser, cache: bool = False):
     """
     Convert wiki links into relative paths
     """
     soup = BeautifulSoup(html, features=app_settings.HTML_PARSER)
 
-    # Convert wiki format links [[page|label]]
+    # Render wiki tags, eg [[page|label]]
+    context = RenderContext(page=page, user=user)
     for text in soup.find_all(text=True):
-        ptr = 0
+        parts = parse(str(text))
+        if not any(isinstance(part, Tag) for part in parts):
+            continue
 
         replacement = BeautifulSoup(features=app_settings.HTML_PARSER)
-        while ptr > -1:
-            # Find next wikilink
-            match_open = text.find(TAG_OPEN, ptr)
-            if match_open == -1:
-                break
-            match_close = text.find(TAG_CLOSE, match_open)
-            if match_close == -1:
-                break
-
-            # Capture text before tag open, and advance ptr to end of area of interest
-            if ptr != match_open:
-                replacement.append(text[ptr:match_open])
-            ptr = match_close + len(TAG_CLOSE)
-
-            # Detect scheme
-            path = text[match_open + len(TAG_OPEN) : match_close]
-            if TAG_SCHEME_SEPARATOR in path:
-                scheme, path = path.split(TAG_SCHEME_SEPARATOR, 1)
-            else:
-                scheme = SCHEME_WIKI
-
-            # Detect label
-            if TAG_LABEL_SEPARATOR in path:
-                path, label = path.split(TAG_LABEL_SEPARATOR, 1)
-            else:
-                label = ""
-
-            # Image scheme can't have a label
-            if scheme in (SCHEME_IMAGE, SCHEME_INDEX) and label:
-                # Invalid tag, skip
+        for part in parts:
+            if isinstance(part, str):
+                replacement.append(part)
                 continue
-
-            # Build replacement tag
-            if scheme == SCHEME_IMAGE:
-                replacement.append(soup.new_tag("img", src=f"{SCHEME_ASSET}:{path}"))
-            elif scheme == SCHEME_INDEX:
-                index_html = build_index(wiki=wiki, path=path or page.path, user=user)
-                if index_html:
-                    index_ul = BeautifulSoup(
-                        index_html, features=app_settings.HTML_PARSER
-                    ).contents[0]
-                    replacement.append(index_ul)
-            else:
-                link = soup.new_tag("a", href=f"{scheme}:{path}")
-                link.string = label
-                replacement.append(link)
-
-            # Restart loop to look for next tag
-
-        # Capture anything at the end of the string
-        if ptr < len(text):
-            replacement.append(text[ptr:])
-
-        # TODO: Might be worth performance testing the above against 3 regexps:
-        """
-        replaced = re_wiki_link.sub(
-            lambda match: '<a href="{path}">{label}</a>'.format(
-                path=match.group("path"),
-                label=match.group("label") or match.group("path"),
-            ),
-            text,
-        )
-        """
+            fragment = BeautifulSoup(
+                render_tag(part, context, cache=cache),
+                features=app_settings.HTML_PARSER,
+            )
+            for node in list(fragment.contents):
+                replacement.append(node)
 
         text.replace_with(replacement)
 
@@ -327,7 +272,7 @@ def process(html: str, wiki: Wiki, page: Page, user: AbstractUser):
                 if not page.pk:
                     tag["data-missing"] = True
 
-                if tag.string == "" and tag.name in app_settings.LINK_TAG_CONTAINERS:
+                if not tag.contents and tag.name in app_settings.LINK_TAG_CONTAINERS:
                     if page.pk:
                         tag.string = page.title
                     else:
@@ -371,7 +316,7 @@ def process(html: str, wiki: Wiki, page: Page, user: AbstractUser):
         beautified = text.replace(" -> ", " \u2192 ")
         text.replace_with(beautified)
 
-    return str(soup)
+    return unprotect_escape(str(soup))
 
 
 def find_resolved(soup, scheme, name_kwarg):

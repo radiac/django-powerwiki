@@ -82,6 +82,10 @@ To insert an index table for another page in the same wiki::
 
     [[index:path]]
 
+To write ``[[`` without starting a tag, add a backslash: ``[\[``.
+
+Developers can add their own tags - see :ref:`custom-tags`.
+
 
 Native links
 ------------
@@ -188,3 +192,4 @@ descendants.
 Note that by default only staff and superusers can add users to the wiki permissions.
 Managers can only see users already associated with the wiki. If you want managers to
 be able to select from all users on the site, set ``POWERWIKI_LIST_USERS=True``.
+

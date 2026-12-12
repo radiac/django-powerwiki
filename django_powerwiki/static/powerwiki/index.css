@@ -549,6 +549,16 @@ body.powerwiki_index .powerwiki__list summary {
 }
 
 
+/* Wiki tags which can't be rendered */
+
+.powerwiki__error {
+  padding: 0.25rem 0.75rem;
+  color: var(--powerwiki-error);
+  border-left: 4px solid var(--powerwiki-error);
+  margin: 0.5rem 0;
+}
+
+
 /* API keys page */
 
 .powerwiki__notice,
