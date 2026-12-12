@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .server import view
+from .core import view
 
 
 # No trailing slash - some MCP clients strip it

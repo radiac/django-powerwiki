@@ -1,73 +1,60 @@
 """
-MCP server definition
+MCP tools and help
 
 The tools are thin wrappers around the API actions
 """
 
-from typing import Annotated, Optional
-
-from django.http import Http404, HttpResponse
-from django.utils import timezone
-from django.views.decorators.csrf import csrf_exempt
+from typing import Annotated, Any, Optional
 
 import msgspec
-from django_mcpz.server import MCPServer, ToolError
+from django.core.exceptions import ImproperlyConfigured
+from django_mcpz.server import ToolError
 
-from .. import __version__, app_settings
+from .. import app_settings
 from ..api import actions
-from ..markup.loader import engine_field_choices
-from ..models import ApiKey
-from .help import get_help
+from ..markup.loader import engine_field_choices, get_engine
+from .core import server
 
 
-def auth(request):
+class Help:
     """
-    Authenticate with a powerwiki API key
+    Collect and build the help message
     """
-    header = request.headers.get("Authorization", "")
-    if not header.startswith("Bearer "):
-        return HttpResponse("Unauthorized", status=401)
-    try:
-        api_key = ApiKey.objects.select_related("user").get(
-            key_hash=ApiKey.hash_key(header[7:])
-        )
-    except ApiKey.DoesNotExist:
-        return HttpResponse("Unauthorized", status=401)
-    if not api_key.user.is_active:
-        return HttpResponse("Unauthorized", status=401)
 
-    ApiKey.objects.filter(pk=api_key.pk).update(last_used_at=timezone.now())
-    request.api_key = api_key
-    request.user = api_key.user
-    return None
+    def __init__(self):
+        self.sections: dict[str, Any] = {}
 
+    def add(self, key: str, content: Any):
+        """
+        Add a section
 
-server = MCPServer(
-    name="django-powerwiki",
-    version=__version__,
-    instructions=(
-        "Read, search and edit wiki pages. Call help first: it explains the markup"
-        " engines, how to link pages, and how to call the other tools. Tools which list"
-        " or search return a page of results and a next_offset; call again with that"
-        " offset to get more."
-    ),
-    auth=auth,
-)
+        Arguments:
+            ``key`` (str): unique name for the help section
+            ``content`` (str|fn): help, or fn returning the help
+        """
+        if key in self.sections:
+            raise ImproperlyConfigured(f"A help section {key!r} is already registered.")
+        self.sections[key] = content
+
+    def get(self) -> dict:
+        """
+        The result of the help tool
+        """
+        result = {}
+        for key, content in self.sections.items():
+            if callable(content):
+                content = content()
+            if content is not None:
+                result[key] = content
+        return result
 
 
-@csrf_exempt
-def view(request):
+help = Help()
+
+
+def can_write_anywhere(request):
     """
-    The MCP endpoint
-    """
-    if not app_settings.MCP:
-        raise Http404
-    return server(request)
-
-
-def can_write(request):
-    """
-    Permission check to see where the API key can write
+    Permission check to see if this API key can write anywhere
     """
     api_key = request.api_key
     if api_key.wiki_access is None:
@@ -97,37 +84,34 @@ def Arg(type_, description):
 
 
 # Shared by every tool which pages its results
-OFFSET = (
+OffsetArg = Arg(
+    int,
     "Number of results to skip. Leave out for the first page. To get the next page,"
     " pass the next_offset from the previous result; when next_offset is null there are"
-    " no more results."
+    " no more results.",
 )
 PAGING = (
     " Results are paged: the result has results and next_offset. If next_offset is not"
     " null there are more, so call again with offset set to it; null means that was the"
     " last page."
 )
-WIKI_SLUG = "Slug of the wiki, as given by list_wikis"
-PAGE_PATH = (
-    "Path of the page in the wiki, eg 'guides/setup', as given by list_pages or search"
+WikiSlugArg = Arg(str, "Slug of the wiki, as given by list_wikis")
+PagePathArg = Arg(
+    str,
+    "Path of the page in the wiki, eg 'guides/setup', as given by list_pages or search",
 )
 MARKUP_ENGINES = ", ".join(
     f"'{name}' ({label})" for name, label in engine_field_choices()
 )
-MARKUP_ENGINE_REQUIRED = (
-    "Name of the markup engine the content is written in, which must be one of:"
-    f" {MARKUP_ENGINES}. Each wiki has a default, shown by list_wikis; use that unless"
-    " you have a reason not to. Call help to see how to write in each engine."
-)
 
 
 class ListWikisParams(msgspec.Struct):
-    offset: Arg(int, OFFSET) = 0
+    offset: OffsetArg = 0
 
 
 class ListPagesParams(msgspec.Struct):
-    wiki_slug: Arg(str, WIKI_SLUG)
-    offset: Arg(int, OFFSET) = 0
+    wiki_slug: WikiSlugArg
+    offset: OffsetArg = 0
 
 
 class SearchParams(msgspec.Struct):
@@ -142,12 +126,12 @@ class SearchParams(msgspec.Struct):
         f"Maximum number of results in this page of results, from 1 to"
         f" {actions.SEARCH_LIMIT_MAX}. Default {actions.SEARCH_LIMIT_DEFAULT}.",
     ) = actions.SEARCH_LIMIT_DEFAULT
-    offset: Arg(int, OFFSET) = 0
+    offset: OffsetArg = 0
 
 
 class GetPageParams(msgspec.Struct):
-    wiki_slug: Arg(str, WIKI_SLUG)
-    page_path: Arg(str, PAGE_PATH)
+    wiki_slug: WikiSlugArg
+    page_path: PagePathArg
     content: Arg(
         Optional[bool],
         "Include content: the raw source of the page, in its markup language. This is"
@@ -169,7 +153,7 @@ class GetPageParams(msgspec.Struct):
 
 
 class CreatePageParams(msgspec.Struct):
-    wiki_slug: Arg(str, WIKI_SLUG)
+    wiki_slug: WikiSlugArg
     path: Arg(
         str,
         "Path for the new page. Use lowercase letters, numbers, hyphens and"
@@ -179,13 +163,16 @@ class CreatePageParams(msgspec.Struct):
     content: Arg(str, "The page content, written in the markup engine's language")
     markup_engine: Arg(
         str,
-        MARKUP_ENGINE_REQUIRED,
+        "Name of the markup engine the content is written in, which must be one of:"
+        f" {MARKUP_ENGINES}. Each wiki has a default, shown by list_wikis; use that"
+        " unless you have a reason not to. Call help to see how to write in each"
+        " engine.",
     )
 
 
 class UpdatePageParams(msgspec.Struct):
-    wiki_slug: Arg(str, WIKI_SLUG)
-    path: Arg(str, PAGE_PATH)
+    wiki_slug: WikiSlugArg
+    path: PagePathArg
     title: Arg(Optional[str], "New title. Leave out to keep the current title.") = None
     content: Arg(
         Optional[str],
@@ -210,7 +197,7 @@ class UpdatePageParams(msgspec.Struct):
     read_only=True,
 )
 def help_tool(request):
-    return get_help()
+    return help.get()
 
 
 @server.tool(
@@ -283,7 +270,7 @@ def get_page(request, params: GetPageParams):
         " and title of the new page. Call help first if you have not, to see how"
         " to write in the markup engine you choose."
     ),
-    permission=can_write,
+    permission=can_write_anywhere,
     destructive=False,
 )
 def create_page(request, params: CreatePageParams):
@@ -297,8 +284,94 @@ def create_page(request, params: CreatePageParams):
         " deleted if it was deleted. Fails if the page is locked. Call help first"
         " if you have not, to see how to write in the page's markup engine."
     ),
-    permission=can_write,
+    permission=can_write_anywhere,
     destructive=True,
 )
 def update_page(request, params: UpdatePageParams):
     return run(request, actions.action_update_page, params)
+
+
+# Help
+
+HELP_PAGING = (
+    "Tools which list or search return results and next_offset. If next_offset is not"
+    " null there are more results: call the tool again with offset set to next_offset."
+    " When next_offset is null you have reached the end."
+)
+
+HELP_LINKS = (
+    "Link to a page with [[path]] or [[path|label]] for the same wiki, and"
+    " [[wiki:wiki_slug:path]] (or [[wiki:wiki_slug:path|label]]) for another wiki."
+    " Link to an asset with [[asset:name]], and show an asset as an image with"
+    " [[image:name]]. List the child pages of a page with [[index:path]], or of the"
+    " current page with [[index:]]. These work in every markup engine. Pages track their"
+    " links, so get_page shows what a page links to and what links to it (backlinks)."
+    " A link to a page which does not exist is allowed, and starts working when that"
+    " page is created."
+)
+
+HELP_PATHS = (
+    "A wiki slug starts with a letter or number, then has letters, numbers, hyphens or"
+    " underscores. A page path is the page's address in the wiki: use lowercase letters,"
+    " numbers, hyphens and underscores, and '/' to put a page under another, eg"
+    " 'guides/setup' is a child of 'guides'. Each part of a path must start with a"
+    " letter or number. Use list_wikis for wiki slugs, and list_pages or search for page"
+    " paths."
+)
+
+HELP_NESTING = (
+    "A wiki can be nested inside another. A nested wiki's slug has its parents' slugs"
+    " before its own, joined by dots, eg 'projects.alpha': always use the whole slug."
+    " Nesting wikis does two jobs. Within a topic, it groups information into separate"
+    " searchable containers: put related material in its own nested wiki, eg"
+    " 'projects.alpha', and you can search just that wiki, or search 'projects' to cover"
+    " it and everything nested inside it. Across topics, it arranges wikis into a"
+    " hierarchy so they are easy to find and organise; list_wikis shows each wiki's"
+    " parent. Prefer a nested wiki when content is a distinct body of material you"
+    " would want to search on its own, and pages (with '/' paths) when it belongs with"
+    " the rest of that wiki's content."
+)
+
+HELP_GET_PAGE = (
+    "get_page always returns the page's details and links. Choose the body you want:"
+    " content is the raw source in the page's markup engine, which you need to edit it;"
+    " html is the rendered page, for reading what a visitor sees; outline is the"
+    " headings in order, for finding your way round a long page. content is on by"
+    " default, but off if you ask for html, so set both to get both."
+)
+
+HELP_EDITING = (
+    "Each wiki has a default markup_engine, which list_wikis shows. create_page needs"
+    " you to choose one: use the wiki's own unless you have a reason not to, as the"
+    " wiki's pages are normally written in it. To edit a page, write in the markup_engine"
+    " get_page shows for that page. update_page replaces the whole content, so send the"
+    " complete new text and not just the part you changed, and omit fields you do not"
+    " want to change. Setting content to an empty string DELETES the page; do not do it"
+    " unless you mean to. A locked page cannot be edited. Search before creating a page,"
+    " to avoid duplicating one which already exists."
+)
+
+
+def engines_help():
+    return [
+        {
+            "name": name,
+            "label": label,
+            "description": get_engine(name).describe(),
+        }
+        for name, label in engine_field_choices()
+    ]
+
+
+def nesting_help():
+    # Only advise on using nested wikis when they can be created
+    return HELP_NESTING if app_settings.NESTED else None
+
+
+help.add("engines", engines_help)
+help.add("links", HELP_LINKS)
+help.add("paths", HELP_PATHS)
+help.add("paging", HELP_PAGING)
+help.add("get_page", HELP_GET_PAGE)
+help.add("editing", HELP_EDITING)
+help.add("nesting", nesting_help)

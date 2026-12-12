@@ -68,3 +68,33 @@ if you add your own markup engine, set one.
 Each wiki has a default markup engine, which ``list_wikis`` returns. ``create_page``
 requires the LLM to choose an engine, so it doesn't save a page in an engine which that
 wiki doesn't use.
+
+
+Extending the MCP
+=================
+
+Your code can add its own tools to powerwiki's MCP server::
+
+    # myapp/mcp.py
+    from django_powerwiki.mcp import server
+
+    @server.tool(description="List the people on the wiki", read_only=True)
+    def myapp_list_people(request):
+        ...
+
+``server`` is a ``django_mcpz`` ``MCPServer``, so
+see `django-mcpz docs <https://django-mcpz.readthedocs.io/en/latest/>`_ for more
+details.
+
+Each tool has its own descriptions, and the ``help`` tool provides general wiki usage
+instructions. To add general help instructions::
+
+    from django_powerwiki.mcp import help
+
+    help.add("myapp_people", "Link to a person with [[person:ID]] ...")
+
+The content is a string, or a function which returns the string each time help is
+called. Return ``None`` to skip the section.
+
+Tool names and help keys must be unique, so prefix yours with your app name to avoid
+collisions.

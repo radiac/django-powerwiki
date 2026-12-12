@@ -759,3 +759,88 @@ def test_nested__get_page(client, user, tree):
         call(client, make_key(user), "get_page", {"wiki_slug": "a.b", "page_path": "p"})
     )
     assert got["wiki_slug"] == "a.b"
+
+
+# Extending the server
+
+
+def server_tool_names(server):
+    return set(server._tools)
+
+
+@pytest.fixture
+def clean_extensions():
+    """
+    Put the server's tools and the help sections back as they were after a test
+    """
+    from django_powerwiki.mcp import help, server
+
+    tools = dict(server._tools)
+    sections = dict(help.sections)
+    yield
+    server._tools.clear()
+    server._tools.update(tools)
+    help.sections.clear()
+    help.sections.update(sections)
+
+
+def test_server__tool_added_by_app(client, user, clean_extensions):
+    from django_powerwiki.mcp import server
+
+    @server.tool(description="Plugin tool", read_only=True)
+    def myapp_plugin(request):
+        return "ok"
+
+    assert "myapp_plugin" in tool_names(client, make_key(user))
+    assert server_tool_names(server) == READ_TOOLS | WRITE_TOOLS | {"myapp_plugin"}
+
+
+def test_server__duplicate_tool_name_rejected(clean_extensions):
+    from django.core.exceptions import ImproperlyConfigured
+
+    from django_powerwiki.mcp import server
+
+    with pytest.raises(ImproperlyConfigured):
+
+        @server.tool(description="Again", name="search", read_only=True)
+        def another(request):
+            return "no"
+
+
+def test_help__section_added_by_app(client, user, clean_extensions):
+    from django_powerwiki.mcp import help
+
+    help.add("myapp_things", "How to use things")
+    assert help_result(client, user)["myapp_things"] == "How to use things"
+
+
+def test_help__section_function_called_each_time(client, user, clean_extensions):
+    from django_powerwiki.mcp import help
+
+    calls = []
+    help.add("myapp_count", lambda: calls.append(1) or len(calls))
+    assert help_result(client, user)["myapp_count"] == 1
+    assert help_result(client, user)["myapp_count"] == 2
+
+
+def test_help__section_function_can_leave_itself_out(client, user, clean_extensions):
+    from django_powerwiki.mcp import help
+
+    help.add("myapp_maybe", lambda: None)
+    assert "myapp_maybe" not in help_result(client, user)
+
+
+def test_help__app_sections_come_after_core(client, user, clean_extensions):
+    from django_powerwiki.mcp import help
+
+    help.add("myapp_things", "How to use things")
+    assert list(help_result(client, user))[-1] == "myapp_things"
+
+
+def test_help__duplicate_section_rejected(clean_extensions):
+    from django.core.exceptions import ImproperlyConfigured
+
+    from django_powerwiki.mcp import help
+
+    with pytest.raises(ImproperlyConfigured):
+        help.add("links", "Again")
