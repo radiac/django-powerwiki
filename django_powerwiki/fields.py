@@ -12,6 +12,15 @@ class LowercaseMixin:
             return value.lower()
         return value
 
+    def deconstruct(self):
+        # Make this look like a regular field to avoid showing in migrations
+        name, path, args, kwargs = super().deconstruct()
+        for cls in type(self).__mro__:
+            if cls.__module__ == "django.db.models.fields":
+                path = f"django.db.models.{cls.__name__}"
+                break
+        return name, path, args, kwargs
+
     def pre_save(self, model_instance, add):
         # Keep the instance in step with what we're about to store
         value = self.to_python(super().pre_save(model_instance, add))

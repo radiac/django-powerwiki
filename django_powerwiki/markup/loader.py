@@ -21,3 +21,8 @@ def get_engine(name):
 
 def engine_field_choices():
     return [(name, engines[name].label) for name in app_settings.MARKUP_ENGINES]
+
+
+def engine_default():
+    # Used by migrations, here for completeness
+    return app_settings.MARKUP_ENGINE_DEFAULT

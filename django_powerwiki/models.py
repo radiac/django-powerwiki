@@ -22,7 +22,12 @@ from django.utils.functional import cached_property
 from django.utils.html import mark_safe
 
 from . import app_settings, constants, fields, utils
-from .markup.loader import engine_field_choices, get_engine, load_engines
+from .markup.loader import (
+    engine_default,
+    engine_field_choices,
+    get_engine,
+    load_engines,
+)
 
 #  Preload engines
 load_engines()
@@ -203,8 +208,8 @@ class Wiki(models.Model):
     )
     markup_engine = models.CharField(
         max_length=255,
-        default=app_settings.MARKUP_ENGINE_DEFAULT,
-        choices=engine_field_choices(),
+        default=engine_default,
+        choices=engine_field_choices,
     )
     users = models.ManyToManyField(
         get_user_model(), through="WikiUserPermission", related_name="wikis"
@@ -763,8 +768,8 @@ class Page(models.Model):
     content = models.TextField(blank=True, help_text="Page content")
     markup_engine = models.CharField(
         max_length=255,
-        default=app_settings.MARKUP_ENGINE_DEFAULT,
-        choices=engine_field_choices(),
+        default=engine_default,
+        choices=engine_field_choices,
     )
 
     # Plain text of the rendered page, for search - see ``update_cache``

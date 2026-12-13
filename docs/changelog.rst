@@ -116,14 +116,12 @@ Upgrading from 0.5.1
       }
       POWERWIKI_MARKUP_ENGINE_DEFAULT = "markdown"
 
-  2. Run ``migrate``. It uses your settings to rewrite the stored paths to names, using
-     the standard names for the built-in engines.
+  2. Run ``migrate``. It will update any records with the built-in engines.
 
-     If a wiki or page uses an engine which your settings don't have a name for, the
-     migration will stop and list them without changing anything. This can happen if you
-     change the path of one of your engines as part of this upgrade.
+     If a wiki or page uses a custom engine, the migration will skip that record, and
+     those pages will fail to render.
 
-     If that happens you will need to rewrite those values by hand first, eg::
+     If that happens you will need to rewrite those values by hand, eg::
 
         python manage.py shell -c "
         from django_powerwiki.models import Page, Wiki

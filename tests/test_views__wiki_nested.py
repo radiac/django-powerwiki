@@ -262,8 +262,9 @@ def test_search_form__orphaned_wiki_is_shown_at_the_top(db):
 def test_parent_field__indents_labels_with_spaces(tree, superuser, settings):
     settings.POWERWIKI_NESTED = True
     form = forms.WikiCreateForm(user=superuser)
-    labels = [label for _, label in form.fields["parent"].choices]
-    assert labels == ["---------", "A", "\u2003B", "\u2003\u2003C", "X"]
+    # Leave out the empty choice - Django words it differently between versions
+    labels = [label for value, label in form.fields["parent"].choices if value != ""]
+    assert labels == ["A", "\u2003B", "\u2003\u2003C", "X"]
 
 
 def test_search_form__still_validates_pks(tree):
