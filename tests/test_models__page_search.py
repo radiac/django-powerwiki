@@ -5,10 +5,16 @@ result gets a snippet with the first match highlighted
 
 import pytest
 from django.contrib.auth.models import AnonymousUser
-from django.db import models
+from django.db import connection, models
 from model_bakery import baker
 
 from django_powerwiki.models import SNIPPET_START, SNIPPET_STOP, Page
+
+
+plain_search_only = pytest.mark.skipif(
+    connection.vendor == "postgresql",
+    reason="Tests the snippets built for plain search; Postgres builds its own",
+)
 
 
 @pytest.fixture
@@ -81,6 +87,7 @@ def test_snippet__preserves_original_case(pages):
     assert f"{SNIPPET_START}quick{SNIPPET_STOP}" in page.snippet
 
 
+@plain_search_only
 def test_snippet__earliest_of_several_terms_is_highlighted(pages):
     (page,) = Page.objects.search("dog quick")
     assert f"{SNIPPET_START}quick{SNIPPET_STOP}" in page.snippet
@@ -93,6 +100,7 @@ def test_snippet__match_in_title_only__start_of_content(pages):
     assert SNIPPET_START not in page.snippet
 
 
+@plain_search_only
 def test_snippet__long_content__snippet_is_trimmed(wiki):
     content = "x" * 300 + " needle " + "y" * 300
     baker.make(Page, wiki=wiki, path="long", title="Long", content=content)
@@ -103,6 +111,7 @@ def test_snippet__long_content__snippet_is_trimmed(wiki):
     assert len(page.snippet) < 300
 
 
+@plain_search_only
 def test_snippet__long_content_no_content_match__truncated(wiki):
     baker.make(Page, wiki=wiki, path="long", title="Needle", content="z" * 500)
     (page,) = Page.objects.search("needle")
@@ -116,6 +125,7 @@ def test_search__ordered__title_matches_first_then_path(wiki):
     assert [p.path for p in Page.objects.search("fox")] == ["z", "a", "b"]
 
 
+@plain_search_only
 def test_search__sliced__summaries_only_built_for_rows_returned(wiki, monkeypatch):
     for i in range(5):
         baker.make(Page, wiki=wiki, path=f"p{i}", title="T", content="fox")
@@ -168,6 +178,7 @@ def test_results__queryset__can_be_refined_then_given_snippets(wiki, pages):
     assert f"{SNIPPET_START}fox{SNIPPET_STOP}" in page.snippet
 
 
+@plain_search_only
 def test_search__no_snippets__returns_plain_queryset(wiki, pages):
     results = Page.objects.search("fox", snippets=False)
     assert isinstance(results, models.QuerySet)

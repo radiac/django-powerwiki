@@ -193,3 +193,15 @@ Note that by default only staff and superusers can add users to the wiki permiss
 Managers can only see users already associated with the wiki. If you want managers to
 be able to select from all users on the site, set ``POWERWIKI_LIST_USERS=True``.
 
+
+.. _search:
+
+Search
+======
+
+Search is performed against the title and rendered page content.
+Searching a wiki also searches the wikis nested inside it.
+
+By default this is a simple search which finds pages containing all the words.
+On Postgres, add ``django.contrib.postgres`` to your ``INSTALLED_APPS`` to use Postgres
+full text search instead, which will usually give better results.

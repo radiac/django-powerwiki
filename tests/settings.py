@@ -76,6 +76,24 @@ TEMPLATES = [
 
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
 
+# To test Postgres full text search, set POWERWIKI_TEST_POSTGRES to a url, eg
+#   POWERWIKI_TEST_POSTGRES=postgres://powerwiki:powerwiki@127.0.0.1:5432/powerwiki
+if os.environ.get("POWERWIKI_TEST_POSTGRES"):
+    from urllib.parse import urlparse
+
+    _url = urlparse(os.environ["POWERWIKI_TEST_POSTGRES"])
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _url.path.lstrip("/"),
+            "USER": _url.username,
+            "PASSWORD": _url.password,
+            "HOST": _url.hostname,
+            "PORT": _url.port or 5432,
+        }
+    }
+    INSTALLED_APPS.append("django.contrib.postgres")
+
 
 # Password validation
 # https://docs.djangoproject.com/en/2.2/ref/settings/#auth-password-validators

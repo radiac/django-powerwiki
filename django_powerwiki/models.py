@@ -11,26 +11,18 @@ import os
 import secrets
 
 from bs4 import BeautifulSoup
-from django.conf import settings
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractUser, AnonymousUser
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
-from django.db import models, transaction
+from django.db import connections, models, transaction
 from django.db.models.functions import Concat, Length, Substr
 from django.utils.functional import cached_property
 from django.utils.html import mark_safe
 
 from . import app_settings, constants, fields, utils
 from .markup.loader import engine_field_choices, get_engine, load_engines
-
-if "django.contrib.postgres" in settings.INSTALLED_APPS:
-    from django.contrib.postgres.search import (
-        SearchHeadline,
-        SearchQuery,
-        SearchRank,
-        SearchVector,
-    )
 
 #  Preload engines
 load_engines()
@@ -648,7 +640,9 @@ class PageQuerySet(models.QuerySet):
             query: the search query to build snippets from; or
             terms: the search terms, if the query was already split
         """
-        if "django.contrib.postgres" in settings.INSTALLED_APPS:
+        if apps.is_installed("django.contrib.postgres") and (
+            connections[self.db].vendor == "postgresql"
+        ):
             # Postgres adds the snippet to the queryset
             terms = None
         elif terms is None and query is not None:
@@ -662,36 +656,55 @@ class PageQuerySet(models.QuerySet):
         By default, this calls ``self.add_snippets`` at the end. Pass ``snippets=False``
         to get the plain queryset instead.
         """
-        # Plain field search
-        if "django.contrib.postgres" not in settings.INSTALLED_APPS:
-            terms = [t for t in query.split() if t]
-            if not terms:
-                results = self.none()
-                return results.add_snippets(query, terms) if snippets else results
-            # Each term must appear in title or content (AND across terms, OR across
-            # fields)
-            q = models.Q()
-            title_match = models.Q()
-            for term in terms:
-                q &= models.Q(title__icontains=term) | models.Q(
-                    search_text__icontains=term
-                )
-                title_match |= models.Q(title__icontains=term)
-            results = (
-                self.filter(q)
-                # Pages with a term in the title first, then a stable order for paging
-                .annotate(
-                    title_match=models.Case(
-                        models.When(title_match, then=0),
-                        default=1,
-                        output_field=models.IntegerField(),
-                    )
-                )
-                .order_by("title_match", "path", "pk")
-            )
-            return results.add_snippets(query, terms) if snippets else results
+        if apps.is_installed("django.contrib.postgres") and (
+            connections[self.db].vendor == "postgresql"
+        ):
+            results = self._search_postgres(query)
+        else:
+            results = self._search_simple(query)
+        return results.add_snippets(query) if snippets else results
 
-        # Postgres full text search
+    def _search_simple(self, query: str) -> PageQuerySet:
+        """
+        Plain field search, which works on any database
+        """
+        terms = [t for t in query.split() if t]
+        if not terms:
+            return self.none()
+
+        # Each term must appear in title or content
+        # (AND across terms, OR across fields)
+        q = models.Q()
+        title_match = models.Q()
+        for term in terms:
+            q &= models.Q(title__icontains=term) | models.Q(search_text__icontains=term)
+            title_match |= models.Q(title__icontains=term)
+        return (
+            self.filter(q)
+            # Pages with a term in the title first, then a stable order for paging
+            .annotate(
+                title_match=models.Case(
+                    models.When(title_match, then=0),
+                    default=1,
+                    output_field=models.IntegerField(),
+                )
+            )
+            .order_by("title_match", "path", "pk")
+        )
+
+    def _search_postgres(self, query: str) -> PageQuerySet:
+        """
+        Postgres full text search
+
+        Uses the database's default text search configuration.
+        """
+        from django.contrib.postgres.search import (
+            SearchHeadline,
+            SearchQuery,
+            SearchRank,
+            SearchVector,
+        )
+
         search_vector = SearchVector("title", weight="A") + SearchVector(
             "search_text", weight="B"
         )
@@ -706,7 +719,7 @@ class PageQuerySet(models.QuerySet):
             stop_sel=SNIPPET_STOP,
         )
 
-        results = (
+        return (
             self.annotate(
                 search=search_vector,
                 rank=SearchRank(search_vector, search_query),
@@ -715,7 +728,6 @@ class PageQuerySet(models.QuerySet):
             .filter(search=search_query)  # .filter(rank__gte=0.3)
             .order_by("-rank", "pk")
         )
-        return results.add_snippets(query) if snippets else results
 
 
 class Page(models.Model):

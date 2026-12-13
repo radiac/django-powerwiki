@@ -66,3 +66,12 @@ Use ``pytest`` to run the tests in your virtual environment::
   pytest
 
 These will also generate a ``coverage`` HTML report.
+
+The tests use sqlite by default. Tests for Postgres full text search are skipped unless
+``POWERWIKI_TEST_POSTGRES`` is set to a database url. You can use the database in
+``examples/compose.yml``, which has a user that can create the test database::
+
+  docker compose -f examples/compose.yml up -d
+  POWERWIKI_TEST_POSTGRES=postgres://powerwiki:powerwiki@127.0.0.1:5432/powerwiki pytest
+
+With this set, the whole suite runs on Postgres instead of sqlite.
