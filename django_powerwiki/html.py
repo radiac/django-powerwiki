@@ -4,7 +4,6 @@ HTML tools
 
 import re
 from collections import defaultdict
-from functools import lru_cache
 from typing import Optional, Tuple
 from urllib.parse import urljoin, urlparse
 
@@ -23,7 +22,7 @@ from .constants import (
     SCHEME_WIKI,
     WIKI_SLUG_PATTERN,
 )
-from .models import Asset, Page, Wiki
+from .models import ApiKey, Asset, Page, Wiki
 from .tags import RenderContext, Tag, parse, render_tag, unprotect_escape
 from .utils import slugify_path
 
@@ -33,8 +32,9 @@ re_valid_page_path = re.compile(rf"^{PAGE_PATH_PATTERN}$")
 re_valid_asset_name = re.compile(rf"^{ASSET_NAME_PATTERN}$")
 
 
-@lru_cache()
 def get_wiki_root():
+    if app_settings.SINGLE_MODE:
+        return reverse("powerwiki:page")
     return reverse("powerwiki:index")
 
 
@@ -185,14 +185,24 @@ def build_index(wiki: Wiki, path: str, user: AbstractUser) -> str:
     return f'<ul class="powerwiki__index">{"".join(li)}</ul>'
 
 
-def process(html: str, wiki: Wiki, page: Page, user: AbstractUser, cache: bool = False):
+def process(
+    html: str,
+    wiki: Wiki,
+    page: Page,
+    user: AbstractUser,
+    cache: bool = False,
+    api_key: Optional[ApiKey] = None,
+):
     """
     Convert wiki links into relative paths
+
+    Arguments:
+        `api_key` (ApiKey): if given, only resolve wikis it can read
     """
     soup = BeautifulSoup(html, features=app_settings.HTML_PARSER)
 
     # Render wiki tags, eg [[page|label]]
-    context = RenderContext(page=page, user=user)
+    context = RenderContext(page=page, user=user, api_key=api_key)
     for text in soup.find_all(text=True):
         parts = parse(str(text))
         if not any(isinstance(part, Tag) for part in parts):
@@ -245,7 +255,11 @@ def process(html: str, wiki: Wiki, page: Page, user: AbstractUser, cache: bool =
 
     # Look up wikis and check permissions
     wiki_slugs = list(page_tags.keys()) + list(asset_tags.keys())
-    wikis = Wiki.objects.can_read(user).filter(slug__in=wiki_slugs)
+    if api_key:
+        readable = Wiki.objects.can_api_read(api_key)
+    else:
+        readable = Wiki.objects.can_read(user)
+    wikis = readable.filter(slug__in=wiki_slugs)
     available_wikis = {wiki.slug: wiki for wiki in wikis}
 
     # Look up and replace pages

@@ -25,7 +25,8 @@ On the key management page you can create a new key with two access modes:
 * **Access all your wikis** - the key can read every wiki the owner can access, and
   optionally write.
 * **Access specific wikis** - add one row for each wiki the key can read, and choose
-  whether it can also write to it
+  whether it can also write to it. If all of the selected wikis are deleted, the key
+  has no wiki access.
 
 The key value is shown once at creation and cannot be retrieved afterwards - copy it
 before leaving the page.
@@ -137,8 +138,6 @@ The page's body is only included if you ask for it - see parameters below.
 
 * ``content`` - include ``content``, the raw source
 * ``html`` - include ``html``, the rendered page, with links and media made absolute.
-  It is rendered for the key's owner, so links to wikis they cannot read are not shown
-  as links.
 * ``outline`` - include ``outline``, the page's headings in order, each with its level
 * These parameters can be combined, eg ``?content&html``
 

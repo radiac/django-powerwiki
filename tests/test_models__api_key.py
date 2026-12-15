@@ -26,12 +26,17 @@ def user(db):
 @pytest.fixture
 def api_key(user):
     """Not restricted; read and write"""
-    return baker.make(ApiKey, user=user, can_write=True)
+    return baker.make(ApiKey, user=user, all_wikis=True, can_write=True)
 
 
 @pytest.fixture
 def readonly_key(user):
-    return baker.make(ApiKey, user=user, can_write=False)
+    return baker.make(ApiKey, user=user, all_wikis=True)
+
+
+@pytest.fixture
+def scoped_key(user):
+    return baker.make(ApiKey, user=user)
 
 
 @pytest.fixture
@@ -72,23 +77,38 @@ def test_api_key__wiki_access__unrestricted_is_none(api_key):
 
 
 def test_api_key__wiki_access__restricted_maps_wiki_to_write(
-    api_key, public_wiki, public_rw_wiki
+    scoped_key, public_wiki, public_rw_wiki
 ):
-    baker.make(WikiApiPermission, api_key=api_key, wiki=public_wiki, can_write=False)
-    baker.make(WikiApiPermission, api_key=api_key, wiki=public_rw_wiki, can_write=True)
-    assert api_key.wiki_access == {public_wiki.pk: False, public_rw_wiki.pk: True}
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=public_wiki, can_write=False)
+    baker.make(
+        WikiApiPermission, api_key=scoped_key, wiki=public_rw_wiki, can_write=True
+    )
+    assert scoped_key.wiki_access == {public_wiki.pk: False, public_rw_wiki.pk: True}
 
 
-def test_api_key__delete__removes_wiki_permissions(api_key, public_wiki):
-    baker.make(WikiApiPermission, api_key=api_key, wiki=public_wiki)
-    api_key.delete()
+def test_api_key__delete__removes_wiki_permissions(scoped_key, public_wiki):
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=public_wiki)
+    scoped_key.delete()
     assert WikiApiPermission.objects.count() == 0
 
 
-def test_wiki_api_permission__duplicate__rejected(api_key, public_wiki):
-    baker.make(WikiApiPermission, api_key=api_key, wiki=public_wiki)
+def test_api_key__deleting_last_wiki_leaves_scope_empty(
+    scoped_key, public_wiki, public_rw_wiki
+):
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=public_wiki, can_write=True)
+    public_wiki.delete()
+
+    key = ApiKey.objects.get(pk=scoped_key.pk)
+    assert key.wiki_access == {}
+    assert list(Wiki.objects.can_api_read(key)) == []
+    assert not public_rw_wiki.can_api_read(key)
+    assert not public_rw_wiki.can_api_write(key)
+
+
+def test_wiki_api_permission__duplicate__rejected(scoped_key, public_wiki):
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=public_wiki)
     with pytest.raises(IntegrityError):
-        WikiApiPermission.objects.create(api_key=api_key, wiki=public_wiki)
+        WikiApiPermission.objects.create(api_key=scoped_key, wiki=public_wiki)
 
 
 # Wiki.can_api_read
@@ -98,26 +118,26 @@ def test_can_api_read__unrestricted__allowed(public_wiki, api_key):
     assert public_wiki.can_api_read(api_key) is True
 
 
-def test_can_api_read__listed__allowed(public_wiki, api_key):
-    baker.make(WikiApiPermission, wiki=public_wiki, api_key=api_key)
-    assert public_wiki.can_api_read(api_key) is True
+def test_can_api_read__listed__allowed(public_wiki, scoped_key):
+    baker.make(WikiApiPermission, wiki=public_wiki, api_key=scoped_key)
+    assert public_wiki.can_api_read(scoped_key) is True
 
 
 def test_can_api_read__restricted_to_other_wiki__blocked(
-    public_wiki, public_rw_wiki, api_key
+    public_wiki, public_rw_wiki, scoped_key
 ):
-    baker.make(WikiApiPermission, wiki=public_rw_wiki, api_key=api_key)
-    assert public_wiki.can_api_read(api_key) is False
+    baker.make(WikiApiPermission, wiki=public_rw_wiki, api_key=scoped_key)
+    assert public_wiki.can_api_read(scoped_key) is False
 
 
 def test_can_api_read__user_cannot_read__blocked(su_wiki, api_key):
     assert su_wiki.can_api_read(api_key) is False
 
 
-def test_can_api_read__listed_but_user_cannot_read__blocked(su_wiki, api_key):
+def test_can_api_read__listed_but_user_cannot_read__blocked(su_wiki, scoped_key):
     """A key can't give its user access they don't have"""
-    baker.make(WikiApiPermission, wiki=su_wiki, api_key=api_key, can_write=True)
-    assert su_wiki.can_api_read(api_key) is False
+    baker.make(WikiApiPermission, wiki=su_wiki, api_key=scoped_key, can_write=True)
+    assert su_wiki.can_api_read(scoped_key) is False
 
 
 # Wiki.can_api_write
@@ -130,29 +150,29 @@ def test_can_api_write__unrestricted__uses_key_flag(
     assert public_rw_wiki.can_api_write(readonly_key) is False
 
 
-def test_can_api_write__listed__uses_wiki_flag(public_rw_wiki, api_key):
+def test_can_api_write__listed__uses_wiki_flag(public_rw_wiki, scoped_key):
     permission = baker.make(
-        WikiApiPermission, wiki=public_rw_wiki, api_key=api_key, can_write=False
+        WikiApiPermission, wiki=public_rw_wiki, api_key=scoped_key, can_write=False
     )
-    assert public_rw_wiki.can_api_write(api_key) is False
+    assert public_rw_wiki.can_api_write(scoped_key) is False
     permission.can_write = True
     permission.save()
-    api_key = ApiKey.objects.get(pk=api_key.pk)
-    assert public_rw_wiki.can_api_write(api_key) is True
+    scoped_key = ApiKey.objects.get(pk=scoped_key.pk)
+    assert public_rw_wiki.can_api_write(scoped_key) is True
 
 
-def test_can_api_write__listed__overrides_key_flag(public_rw_wiki, readonly_key):
+def test_can_api_write__listed__overrides_key_flag(public_rw_wiki, scoped_key):
     """Restricted keys use the wiki's write flag, not the key's"""
     baker.make(
-        WikiApiPermission, wiki=public_rw_wiki, api_key=readonly_key, can_write=True
+        WikiApiPermission, wiki=public_rw_wiki, api_key=scoped_key, can_write=True
     )
-    assert public_rw_wiki.can_api_write(readonly_key) is True
+    assert public_rw_wiki.can_api_write(scoped_key) is True
 
 
-def test_can_api_write__restricted_to_other_wiki__blocked(public_rw_wiki, api_key):
+def test_can_api_write__restricted_to_other_wiki__blocked(public_rw_wiki, scoped_key):
     other = baker.make(Wiki, perm_read=constants.PERM_PUBLIC)
-    baker.make(WikiApiPermission, wiki=other, api_key=api_key, can_write=True)
-    assert public_rw_wiki.can_api_write(api_key) is False
+    baker.make(WikiApiPermission, wiki=other, api_key=scoped_key, can_write=True)
+    assert public_rw_wiki.can_api_write(scoped_key) is False
 
 
 def test_can_api_write__user_cannot_edit__blocked(public_wiki, api_key):
@@ -160,9 +180,9 @@ def test_can_api_write__user_cannot_edit__blocked(public_wiki, api_key):
     assert public_wiki.can_api_write(api_key) is False
 
 
-def test_can_api_write__listed_but_user_cannot_edit__blocked(public_wiki, api_key):
-    baker.make(WikiApiPermission, wiki=public_wiki, api_key=api_key, can_write=True)
-    assert public_wiki.can_api_write(api_key) is False
+def test_can_api_write__listed_but_user_cannot_edit__blocked(public_wiki, scoped_key):
+    baker.make(WikiApiPermission, wiki=public_wiki, api_key=scoped_key, can_write=True)
+    assert public_wiki.can_api_write(scoped_key) is False
 
 
 # WikiQuerySet.can_api_read
@@ -174,26 +194,26 @@ def test_can_api_read__unrestricted__everything_the_user_can_read(
     assert set(Wiki.objects.can_api_read(api_key)) == {public_wiki, public_rw_wiki}
 
 
-def test_can_api_read__restricted__only_listed(api_key, public_wiki, public_rw_wiki):
-    baker.make(WikiApiPermission, wiki=public_wiki, api_key=api_key)
-    assert list(Wiki.objects.can_api_read(api_key)) == [public_wiki]
+def test_can_api_read__restricted__only_listed(scoped_key, public_wiki, public_rw_wiki):
+    baker.make(WikiApiPermission, wiki=public_wiki, api_key=scoped_key)
+    assert list(Wiki.objects.can_api_read(scoped_key)) == [public_wiki]
 
 
-def test_can_api_read__listed_but_user_cannot_read__excluded(api_key, su_wiki):
-    baker.make(WikiApiPermission, wiki=su_wiki, api_key=api_key)
-    assert list(Wiki.objects.can_api_read(api_key)) == []
+def test_can_api_read__listed_but_user_cannot_read__excluded(scoped_key, su_wiki):
+    baker.make(WikiApiPermission, wiki=su_wiki, api_key=scoped_key)
+    assert list(Wiki.objects.can_api_read(scoped_key)) == []
 
 
 def test_can_api_read__one_query_for_the_key(
-    api_key, public_wiki, django_assert_num_queries
+    scoped_key, public_wiki, django_assert_num_queries
 ):
-    baker.make(WikiApiPermission, wiki=public_wiki, api_key=api_key)
+    baker.make(WikiApiPermission, wiki=public_wiki, api_key=scoped_key)
     with django_assert_num_queries(2):
         # The key's wikis, then the wikis
-        list(Wiki.objects.can_api_read(api_key))
+        list(Wiki.objects.can_api_read(scoped_key))
     with django_assert_num_queries(1):
         # The key's wikis are cached
-        list(Wiki.objects.can_api_read(api_key))
+        list(Wiki.objects.can_api_read(scoped_key))
 
 
 # get_wiki: user and key permissions stack
@@ -214,12 +234,12 @@ def test_get_wiki__readable__found(public_wiki, api_key):
 
 
 def test_get_wiki__restricted_to_other_wiki__not_found(
-    public_wiki, public_rw_wiki, api_key
+    public_wiki, public_rw_wiki, scoped_key
 ):
     """Not a permission error, which would say the wiki exists"""
-    baker.make(WikiApiPermission, wiki=public_rw_wiki, api_key=api_key)
+    baker.make(WikiApiPermission, wiki=public_rw_wiki, api_key=scoped_key)
     with pytest.raises(LookupError):
-        get_wiki(public_wiki.slug, api_key)
+        get_wiki(public_wiki.slug, scoped_key)
 
 
 def test_get_wiki__write__user_cannot_edit__forbidden(public_wiki, api_key):
@@ -237,22 +257,28 @@ def test_get_wiki__write__readonly_key__forbidden(public_rw_wiki, readonly_key):
         get_wiki(public_rw_wiki.slug, readonly_key, require_write=True)
 
 
-def test_get_wiki__write__wiki_not_writable_for_key__forbidden(public_rw_wiki, api_key):
-    baker.make(WikiApiPermission, wiki=public_rw_wiki, api_key=api_key, can_write=False)
+def test_get_wiki__write__wiki_not_writable_for_key__forbidden(
+    public_rw_wiki, scoped_key
+):
+    baker.make(
+        WikiApiPermission, wiki=public_rw_wiki, api_key=scoped_key, can_write=False
+    )
     with pytest.raises(PermissionError):
-        get_wiki(public_rw_wiki.slug, api_key, require_write=True)
+        get_wiki(public_rw_wiki.slug, scoped_key, require_write=True)
 
 
 def test_get_wiki__write__user_permission_but_key_blocks__forbidden(
-    user, api_key, su_wiki
+    user, scoped_key, su_wiki
 ):
     baker.make(WikiUserPermission, wiki=su_wiki, user=user, can_edit=True)
-    baker.make(WikiApiPermission, wiki=su_wiki, api_key=api_key, can_write=False)
+    baker.make(WikiApiPermission, wiki=su_wiki, api_key=scoped_key, can_write=False)
     with pytest.raises(PermissionError):
-        get_wiki(su_wiki.slug, api_key, require_write=True)
+        get_wiki(su_wiki.slug, scoped_key, require_write=True)
 
 
-def test_get_wiki__write__user_permission_and_key_allows__found(user, api_key, su_wiki):
+def test_get_wiki__write__user_permission_and_key_allows__found(
+    user, scoped_key, su_wiki
+):
     baker.make(WikiUserPermission, wiki=su_wiki, user=user, can_edit=True)
-    baker.make(WikiApiPermission, wiki=su_wiki, api_key=api_key, can_write=True)
-    assert get_wiki(su_wiki.slug, api_key, require_write=True) == su_wiki
+    baker.make(WikiApiPermission, wiki=su_wiki, api_key=scoped_key, can_write=True)
+    assert get_wiki(su_wiki.slug, scoped_key, require_write=True) == su_wiki

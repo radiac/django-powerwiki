@@ -29,7 +29,9 @@ def wiki(db):
 @pytest.fixture
 def headers(db):
     raw, key_hash = ApiKey.generate()
-    baker.make(ApiKey, user=baker.make(User), key_hash=key_hash, can_write=True)
+    baker.make(
+        ApiKey, user=baker.make(User), key_hash=key_hash, all_wikis=True, can_write=True
+    )
     return {"HTTP_AUTHORIZATION": f"Bearer {raw}"}
 
 

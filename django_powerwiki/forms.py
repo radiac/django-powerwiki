@@ -237,7 +237,7 @@ class ApiKeyForm(forms.Form):
             (ACCESS_SPECIFIC, "Access specific wikis"),
         ],
         widget=forms.RadioSelect,
-        initial=ACCESS_ALL,
+        initial=ACCESS_SPECIFIC,
     )
     can_write = forms.BooleanField(
         required=False,
@@ -251,7 +251,7 @@ class BaseWikiApiPermissionFormSet(FancyInlineFormSet):
         super().clean()
         if any(self.errors):
             return
-        # A key with no wikis would not be restricted at all
+        # A new key for specific wikis needs at least one grant
         if not any(
             form.cleaned_data and not form.cleaned_data.get("DELETE")
             for form in self.forms

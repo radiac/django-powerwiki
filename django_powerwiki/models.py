@@ -16,7 +16,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractUser, AnonymousUser
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
-from django.db import connections, models, transaction
+from django.db import connections, models, router, transaction
 from django.db.models.functions import Concat, Length, Substr
 from django.utils.functional import cached_property
 from django.utils.html import mark_safe
@@ -520,6 +520,10 @@ class ApiKey(models.Model):
         unique=True,
         help_text="SHA-256 hex digest of the raw API key",
     )
+    all_wikis = models.BooleanField(
+        default=False,
+        help_text="Access all of the owner's wikis. Leave off to use specific wiki grants.",
+    )
     can_write = models.BooleanField(
         default=False,
         help_text=(
@@ -558,10 +562,11 @@ class ApiKey(models.Model):
         """
         The wikis this key is restricted to, as {wiki_id: can_write}
 
-        None if the key isn't restricted to specific wikis.
+        None means all wikis. An empty mapping grants access to no wikis.
         """
-        access = dict(self.wiki_permissions.values_list("wiki_id", "can_write"))
-        return access or None
+        if self.all_wikis:
+            return None
+        return dict(self.wiki_permissions.values_list("wiki_id", "can_write"))
 
 
 class WikiApiPermission(models.Model):
@@ -795,18 +800,29 @@ class Page(models.Model):
     def __str__(self):
         return self.title
 
-    def save(self, *args, **kwargs):
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
         self.depth = self.path.count("/")
         created = self._state.adding
-        super().save(*args, **kwargs)
-        self.update_cache()
-        if created:
-            # Check for any links that linked to this page before it was created
-            ref = f"{self.wiki.slug}:{self.path}"
-            match = models.Q(refs__icontains=json.dumps(ref)) | models.Q(
-                refs__icontains=json.dumps(ref, ensure_ascii=False)
+        using = using or router.db_for_write(type(self), instance=self)
+        with transaction.atomic(using=using):
+            super().save(
+                force_insert=force_insert,
+                force_update=force_update,
+                using=using,
+                update_fields=update_fields,
             )
-            self.backlinks.add(*Page.objects.filter(match).exclude(pk=self.pk))
+            self.update_cache()
+            if created:
+                # Check for any links that linked to this page before it was created
+                ref = f"{self.wiki.slug}:{self.path}"
+                match = models.Q(refs__icontains=json.dumps(ref)) | models.Q(
+                    refs__icontains=json.dumps(ref, ensure_ascii=False)
+                )
+                self.backlinks.add(
+                    *Page.objects.using(using).filter(match).exclude(pk=self.pk)
+                )
 
     def get_absolute_url(self):
         return utils.reverse_to_page("powerwiki:page", self.wiki.slug, self.path)
@@ -874,7 +890,11 @@ class Page(models.Model):
         return snippet
 
     def render_content(
-        self, user: AbstractUser, base_url: str = "", cache: bool = False
+        self,
+        user: AbstractUser,
+        base_url: str = "",
+        cache: bool = False,
+        api_key: ApiKey | None = None,
     ):
         """
         Render the page to html for the user
@@ -882,10 +902,11 @@ class Page(models.Model):
         Arguments:
             base_url (str): If set, links and media will be absolute
             cache (bool): If True, this is being used to build cached data
+            api_key (ApiKey): If set, check API key access
         """
         engine_class = get_engine(self.markup_engine)
         engine = engine_class(wiki=self.wiki, page=self)
-        html = engine.render(self.content, user=user, cache=cache)
+        html = engine.render(self.content, user=user, cache=cache, api_key=api_key)
         if base_url:
             from .html import make_absolute
 
@@ -898,6 +919,7 @@ class Page(models.Model):
         """
         from .html import find_resolved
 
+        page_queryset = Page.objects.using(self._state.db)
         html = str(self.render_content(AnonymousUser(), cache=True))
         soup = BeautifulSoup(html, features=app_settings.HTML_PARSER)
 
@@ -909,23 +931,25 @@ class Page(models.Model):
             )
             if wiki_slug == self.wiki.slug
         }
-        self.assets.set(Asset.objects.filter(wiki=self.wiki, name__in=assets))
+        self.assets.set(
+            Asset.objects.using(self._state.db).filter(wiki=self.wiki, name__in=assets)
+        )
 
         # Find links to wiki pages whether they exist or not
         pages = find_resolved(soup, constants.SCHEME_WIKI, "page_path")
         pages.discard((self.wiki.slug, self.path))
         self.refs = sorted(f"{wiki_slug}:{path}" for wiki_slug, path in pages)
-        Page.objects.filter(pk=self.pk).update(refs=self.refs)
+        page_queryset.filter(pk=self.pk).update(refs=self.refs)
 
         # Link to the ones which exist
         match_pages = models.Q(pk__in=[])
         for wiki_slug, path in pages:
             match_pages |= models.Q(wiki__slug=wiki_slug, path=path)
-        self.links.set(Page.objects.filter(match_pages))
+        self.links.set(page_queryset.filter(match_pages))
 
         # Strip tags and clean whitespace
         self.search_text = " ".join(soup.get_text(" ").split())
-        Page.objects.filter(pk=self.pk).update(search_text=self.search_text)
+        page_queryset.filter(pk=self.pk).update(search_text=self.search_text)
 
 
 def asset_upload_to(asset, filename):

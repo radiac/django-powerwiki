@@ -41,17 +41,15 @@
           <tr>
             <td>{{ key.name }}</td>
             <td>
-              {% with restrictions=key.wiki_permissions.all %}
-                {% if restrictions %}
-                  {% for restriction in restrictions %}
-                    {{ restriction.wiki.title }} ({% if restriction.can_write %}read and write{% else %}read only{% endif %}){% if not forloop.last %}, {% endif %}
-                  {% endfor %}
-                {% elif key.can_write %}
-                  All wikis (read and write)
-                {% else %}
-                  All wikis (read only)
-                {% endif %}
-              {% endwith %}
+              {% if key.all_wikis %}
+                All wikis ({% if key.can_write %}read and write{% else %}read only{% endif %})
+              {% else %}
+                {% for restriction in key.wiki_permissions.all %}
+                  {{ restriction.wiki.title }} ({% if restriction.can_write %}read and write{% else %}read only{% endif %}){% if not forloop.last %}, {% endif %}
+                {% empty %}
+                  No wiki access
+                {% endfor %}
+              {% endif %}
             </td>
             <td>{{ key.created_at|date:"Y-m-d" }}</td>
             <td>{% if key.last_used_at %}{{ key.last_used_at|date:"Y-m-d" }}{% else %}Never{% endif %}</td>

@@ -22,18 +22,9 @@ def engine_paths_to_names(apps, schema_editor):
     """
     for name in ("Wiki", "Page"):
         model = apps.get_model("powerwiki", name)
+        rows = model.objects.using(schema_editor.connection.alias)
         for path, engine_name in ENGINE_MAP.items():
-            model.objects.filter(markup_engine=path).update(markup_engine=engine_name)
-
-
-def engine_names_to_paths(apps, schema_editor):
-    """
-    Put the built-in engines back; the migration can't know the paths of any others
-    """
-    for name in ("Wiki", "Page"):
-        model = apps.get_model("powerwiki", name)
-        for path, engine_name in ENGINE_MAP.items():
-            model.objects.filter(markup_engine=engine_name).update(markup_engine=path)
+            rows.filter(markup_engine=path).update(markup_engine=engine_name)
 
 
 def lowercase_names(apps, schema_editor):
@@ -51,15 +42,16 @@ def lowercase_names(apps, schema_editor):
     clashes = []
     for model_name, field, scope in checks:
         model = apps.get_model("powerwiki", model_name)
+        rows = model.objects.using(schema_editor.connection.alias)
         group = ["lowered", scope] if scope else ["lowered"]
         duplicated = (
-            model.objects.annotate(lowered=Lower(field))
+            rows.annotate(lowered=Lower(field))
             .values(*group)
             .annotate(count=Count("pk"))
             .filter(count__gt=1)
         )
         for row in duplicated:
-            found = model.objects.annotate(lowered=Lower(field)).filter(
+            found = rows.annotate(lowered=Lower(field)).filter(
                 **{key: row[key] for key in group}
             )
             clashes.append(
@@ -73,35 +65,30 @@ def lowercase_names(apps, schema_editor):
             " again:\n" + "\n".join(clashes)
         )
 
-    for model_name, field, scope in checks:
+    for model_name, field, _ in checks:
         model = apps.get_model("powerwiki", model_name)
-        model.objects.exclude(**{field: Lower(field)}).update(**{field: Lower(field)})
+        rows = model.objects.using(schema_editor.connection.alias)
+        rows.exclude(**{field: Lower(field)}).update(**{field: Lower(field)})
 
 
 def clean_permissions(apps, schema_editor):
     """
-    A user's permission always grants read access, and there is only one per wiki
-
-    Rows which said the user could not read are removed. If a user has more than one
-    permission for a wiki, they are merged into the first, keeping the most access.
+    Merge duplicate perms
     """
     Permission = apps.get_model("powerwiki", "WikiPermissions")
-    Permission.objects.filter(can_read=False).delete()
-
-    duplicated = (
-        Permission.objects.values("user_id", "wiki_id")
+    permissions = Permission.objects.using(schema_editor.connection.alias)
+    duplicate_grants = (
+        permissions.values("user_id", "wiki_id")
         .annotate(count=Count("pk"))
         .filter(count__gt=1)
     )
-    for row in duplicated:
-        first, *extra = Permission.objects.filter(
+    for row in duplicate_grants:
+        first, *extra = permissions.filter(
             user_id=row["user_id"], wiki_id=row["wiki_id"]
-        ).order_by("pk")
-        if any(permission.can_edit for permission in extra):
-            Permission.objects.filter(pk=first.pk).update(can_edit=True)
-        Permission.objects.filter(
-            pk__in=[permission.pk for permission in extra]
-        ).delete()
+        ).order_by("-can_read", "pk")
+        if first.can_read and any(permission.can_edit for permission in extra):
+            permissions.filter(pk=first.pk).update(can_edit=True)
+        permissions.filter(pk__in=[permission.pk for permission in extra]).delete()
 
 
 def fill_slug_part(apps, schema_editor):
@@ -109,7 +96,7 @@ def fill_slug_part(apps, schema_editor):
     Every wiki so far is a root wiki, so its slug is its own part
     """
     Wiki = apps.get_model("powerwiki", "Wiki")
-    Wiki.objects.update(slug_part=models.F("slug"))
+    Wiki.objects.using(schema_editor.connection.alias).update(slug_part=models.F("slug"))
 
 
 class Migration(migrations.Migration):
@@ -118,8 +105,8 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(engine_paths_to_names, engine_names_to_paths),
-        migrations.RunPython(lowercase_names, migrations.RunPython.noop),
-        migrations.RunPython(clean_permissions, migrations.RunPython.noop),
-        migrations.RunPython(fill_slug_part, migrations.RunPython.noop),
+        migrations.RunPython(engine_paths_to_names),
+        migrations.RunPython(lowercase_names),
+        migrations.RunPython(clean_permissions),
+        migrations.RunPython(fill_slug_part),
     ]

@@ -200,10 +200,11 @@ def action_get_page(
     if content:
         data["content"] = page.content
     if html:
-        data["html"] = str(page.render_content(api_key.user, base_url))
+        data["html"] = str(page.render_content(api_key.user, base_url, api_key=api_key))
     if outline:
         soup = BeautifulSoup(
-            str(page.render_content(api_key.user)), features=app_settings.HTML_PARSER
+            str(page.render_content(api_key.user, api_key=api_key)),
+            features=app_settings.HTML_PARSER,
         )
         data["outline"] = [
             {"level": int(tag.name[1]), "text": tag.get_text(strip=True)}

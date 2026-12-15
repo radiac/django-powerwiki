@@ -44,7 +44,11 @@ def make_key(user, can_write=False, wikis=None):
     """
     raw, key_hash = ApiKey.generate()
     key = ApiKey.objects.create(
-        user=user, name="k", key_hash=key_hash, can_write=can_write
+        user=user,
+        name="k",
+        key_hash=key_hash,
+        all_wikis=wikis is None,
+        can_write=can_write,
     )
     for wiki, wiki_can_write in wikis or []:
         baker.make(WikiApiPermission, api_key=key, wiki=wiki, can_write=wiki_can_write)

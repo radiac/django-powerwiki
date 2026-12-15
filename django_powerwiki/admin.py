@@ -46,8 +46,15 @@ class WikiApiPermissionInline(admin.TabularInline):
 
 @admin.register(ApiKey)
 class ApiKeyAdmin(admin.ModelAdmin):
-    list_display = ["user", "name", "can_write", "created_at", "last_used_at"]
-    list_filter = ["can_write"]
+    list_display = [
+        "user",
+        "name",
+        "all_wikis",
+        "can_write",
+        "created_at",
+        "last_used_at",
+    ]
+    list_filter = ["all_wikis", "can_write"]
     readonly_fields = ["key_hash", "created_at", "last_used_at"]
     search_fields = ["user__username", "name"]
     inlines = [WikiApiPermissionInline]

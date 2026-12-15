@@ -59,6 +59,7 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('name', models.CharField(help_text='Friendly label for this key', max_length=100)),
                 ('key_hash', models.CharField(help_text='SHA-256 hex digest of the raw API key', max_length=64, unique=True)),
+                ('all_wikis', models.BooleanField(default=False, help_text="Access all of the owner's wikis. Leave off to use specific wiki grants.")),
                 ('can_write', models.BooleanField(default=False, help_text='Key can create, edit and delete pages. Only applies to keys which are not restricted to specific wikis.')),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('last_used_at', models.DateTimeField(blank=True, null=True)),

@@ -9,7 +9,7 @@ from .. import app_settings
 from ..tags import protect_escape
 
 if typing.TYPE_CHECKING:
-    from ..models import Page, Wiki
+    from ..models import ApiKey, Page, Wiki
 
 
 class MarkupEngine:
@@ -17,6 +17,7 @@ class MarkupEngine:
     page: Page
     label: str = "Unknown"
     cache: bool = False
+    api_key: ApiKey | None = None
 
     # How to write in this engine, for anything which has to write without a human
     # to guide it, eg an LLM. Say what syntax and extensions it supports, and what is
@@ -31,15 +32,23 @@ class MarkupEngine:
         self.wiki = wiki
         self.page = page
 
-    def render(self, raw: str, user: AbstractUser, cache: bool = False) -> str:
+    def render(
+        self,
+        raw: str,
+        user: AbstractUser,
+        cache: bool = False,
+        api_key: ApiKey | None = None,
+    ) -> str:
         """
         Render to html for the user
 
         Arguments:
             cache (bool): if True, this is being rendered for the cache. Avoid leaking
                 data a user may not have permission for, or shouldn't show in search.
+            api_key (ApiKey): if set, check API key access
         """
         self.cache = cache
+        self.api_key = api_key
         raw = protect_escape(raw)
         raw = self.pre(raw, user)
         html = self.to_html(raw, user)
@@ -63,6 +72,11 @@ class MarkupEngine:
         from ..html import process
 
         html = process(
-            html, wiki=self.wiki, page=self.page, user=user, cache=self.cache
+            html,
+            wiki=self.wiki,
+            page=self.page,
+            user=user,
+            cache=self.cache,
+            api_key=self.api_key,
         )
         return html

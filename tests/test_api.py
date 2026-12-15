@@ -6,7 +6,9 @@ import json
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from model_bakery import baker
 
@@ -26,13 +28,20 @@ def user(db):
 @pytest.fixture
 def raw_key(user):
     raw, key_hash = ApiKey.generate()
-    baker.make(ApiKey, user=user, key_hash=key_hash, can_write=True)
+    baker.make(ApiKey, user=user, key_hash=key_hash, all_wikis=True, can_write=True)
     return raw
 
 
 @pytest.fixture
 def key(user):
     return ApiKey.objects.get(user=user)
+
+
+@pytest.fixture
+def scoped_key(key):
+    key.all_wikis = False
+    key.save(update_fields=["all_wikis"])
+    return key
 
 
 @pytest.fixture
@@ -52,6 +61,23 @@ def client(client, raw_key):
     """Client which sends the key"""
     client.defaults["HTTP_AUTHORIZATION"] = f"Bearer {raw_key}"
     return client
+
+
+@pytest.fixture
+def other_wiki(db):
+    return baker.make(
+        Wiki, slug_part="other", title="Other", perm_read=constants.PERM_PUBLIC
+    )
+
+
+@pytest.fixture
+def other_page(other_wiki):
+    return baker.make(Page, wiki=other_wiki, path="elsewhere", title="Elsewhere")
+
+
+@pytest.fixture
+def other_asset(other_wiki):
+    return baker.make(Asset, wiki=other_wiki, name="pic", _create_files=True)
 
 
 def page_url(wiki, path):
@@ -142,9 +168,9 @@ def test_wikis__lists_default_markup_engine(client, wiki):
     assert results(response)[0]["markup_engine"] == "restructuredtext"
 
 
-def test_wikis__restricted_key__lists_only_listed(client, key, wiki):
+def test_wikis__restricted_key__lists_only_listed(client, scoped_key, wiki):
     baker.make(Wiki, slug_part="other", perm_read=constants.PERM_PUBLIC)
-    baker.make(WikiApiPermission, api_key=key, wiki=wiki)
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=wiki)
     response = client.get(reverse("powerwiki:api-wikis"))
     assert [w["slug"] for w in results(response)] == ["slug"]
 
@@ -238,10 +264,10 @@ def test_pages__list_unreadable_wiki__404(client):
     assert response.status_code == 404
 
 
-def test_pages__list_wiki_not_allowed_for_key__404(client, key, wiki):
+def test_pages__list_wiki_not_allowed_for_key__404(client, scoped_key, wiki):
     """The same as a wiki which doesn't exist, so a key can't be used to find wikis"""
     other = baker.make(Wiki, slug_part="other", perm_read=constants.PERM_PUBLIC)
-    baker.make(WikiApiPermission, api_key=key, wiki=wiki)
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=wiki)
     response = client.get(reverse("powerwiki:api-page-list", args=[other.slug]))
     assert response.status_code == 404
     missing = client.get(reverse("powerwiki:api-page-list", args=["nowhere"]))
@@ -352,6 +378,66 @@ def test_page__get__html_is_rendered_for_the_keys_user(client, wiki):
     assert "Hidden" not in html
 
 
+def test_page__get__html_scoped_key__does_not_resolve_other_wikis(
+    client, scoped_key, wiki, other_page, other_asset
+):
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=wiki)
+    baker.make(
+        Page,
+        wiki=wiki,
+        path="page",
+        content="[](wiki:other:elsewhere) ![x](asset:other:pic)",
+    )
+    html = client.get(page_url(wiki, "page"), {"html": ""}).json()["html"]
+    assert other_page.title not in html
+    assert other_page.wiki.title not in html
+    assert other_asset.get_media_url() not in html
+    assert html.count('data-missing="True"') == 2
+
+
+def test_page__get__html_all_wikis_key__resolves_other_wikis(
+    client, wiki, other_page, other_asset
+):
+    baker.make(
+        Page,
+        wiki=wiki,
+        path="page",
+        content="[](wiki:other:elsewhere) ![x](asset:other:pic)",
+    )
+    html = client.get(page_url(wiki, "page"), {"html": ""}).json()["html"]
+    assert f"{other_page.wiki.title} \u2192 {other_page.title}" in html
+    assert other_asset.get_media_url() in html
+    assert "data-missing" not in html
+
+
+def test_page__get__outline_scoped_key__does_not_resolve_other_wikis(
+    client, scoped_key, wiki, other_page
+):
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=wiki)
+    baker.make(Page, wiki=wiki, path="page", content="# [](wiki:other:elsewhere)")
+    data = client.get(page_url(wiki, "page"), {"outline": ""}).json()
+    assert data["outline"] == [{"level": 1, "text": other_page.path}]
+
+
+def test_page__get__html_scoped_key__queries_do_not_grow_with_links(
+    client, scoped_key, wiki, other_page
+):
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=wiki)
+    baker.make(Page, wiki=wiki, path="a", content="[](wiki:other:elsewhere)")
+    baker.make(
+        Page,
+        wiki=wiki,
+        path="b",
+        content="[](wiki:other:elsewhere) [](wiki:other:two) [](wiki:other:three)",
+    )
+    client.get(page_url(wiki, "a"), {"html": ""})
+    with CaptureQueriesContext(connection) as one:
+        client.get(page_url(wiki, "a"), {"html": ""})
+    with CaptureQueriesContext(connection) as many:
+        client.get(page_url(wiki, "b"), {"html": ""})
+    assert len(many) == len(one)
+
+
 def test_page__get_missing__404(client, wiki):
     response = client.get(page_url(wiki, "nope"))
     assert response.status_code == 404
@@ -378,10 +464,10 @@ def test_page__get__hides_links_to_wikis_the_user_cannot_read(client, wiki):
     assert client.get(page_url(wiki, "page")).json()["links"] == []
 
 
-def test_page__get__hides_links_to_wikis_the_key_cannot_read(client, key, wiki):
+def test_page__get__hides_links_to_wikis_the_key_cannot_read(client, scoped_key, wiki):
     other = baker.make(Wiki, slug_part="other", perm_read=constants.PERM_PUBLIC)
     baker.make(Page, wiki=other, path="elsewhere")
-    baker.make(WikiApiPermission, api_key=key, wiki=wiki)
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=wiki)
     baker.make(Page, wiki=wiki, path="page", content="[x](wiki:other:elsewhere)")
     assert client.get(page_url(wiki, "page")).json()["links"] == []
 
@@ -503,16 +589,16 @@ def test_create__user_cannot_edit__403(client, wiki):
     assert response.status_code == 403
 
 
-def test_create__restricted_key_with_write__ok(client, key, wiki):
-    key.can_write = False
-    key.save()
-    baker.make(WikiApiPermission, api_key=key, wiki=wiki, can_write=True)
+def test_create__restricted_key_with_write__ok(client, scoped_key, wiki):
+    scoped_key.can_write = False
+    scoped_key.save()
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=wiki, can_write=True)
     response = send(client, "post", page_url(wiki, "new"), {"title": "T"})
     assert response.status_code == 201
 
 
-def test_create__restricted_key_without_write__403(client, key, wiki):
-    baker.make(WikiApiPermission, api_key=key, wiki=wiki, can_write=False)
+def test_create__restricted_key_without_write__403(client, scoped_key, wiki):
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=wiki, can_write=False)
     response = send(client, "post", page_url(wiki, "new"), {"title": "T"})
     assert response.status_code == 403
 
@@ -658,11 +744,11 @@ def test_search__no_query__400(client, wiki):
     assert response.status_code == 400
 
 
-def test_search__only_wikis_the_key_can_read(client, key, wiki):
+def test_search__only_wikis_the_key_can_read(client, scoped_key, wiki):
     other = baker.make(Wiki, slug_part="other", perm_read=constants.PERM_PUBLIC)
     baker.make(Page, wiki=wiki, path="a", content="needle")
     baker.make(Page, wiki=other, path="b", content="needle")
-    baker.make(WikiApiPermission, api_key=key, wiki=wiki)
+    baker.make(WikiApiPermission, api_key=scoped_key, wiki=wiki)
     assert [r["path"] for r in results(search(client))] == ["a"]
 
 

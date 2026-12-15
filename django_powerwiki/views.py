@@ -546,6 +546,7 @@ def api_keys(request):
                             user=request.user,
                             name=form.cleaned_data["name"],
                             key_hash=key_hash,
+                            all_wikis=not specific,
                             # Specific wikis set their own write access
                             can_write=form.cleaned_data["can_write"] and not specific,
                         )

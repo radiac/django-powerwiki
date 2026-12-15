@@ -138,7 +138,6 @@ def test_create__all_wikis_ignores_wiki_rows(logged_in, wiki):
 
 
 def test_create__specific_with_no_wikis__rejected(logged_in):
-    """A key with no wikis listed would not be restricted at all"""
     response = create(logged_in, mode="specific", rows=[])
     assert response.status_code == 200
     assert not ApiKey.objects.exists()
@@ -178,14 +177,16 @@ def test_list__shows_own_keys_only(logged_in, user):
 
 
 def test_list__shows_access(logged_in, user, wiki):
-    baker.make(ApiKey, user=user, name="Reader", can_write=False)
-    baker.make(ApiKey, user=user, name="Writer", can_write=True)
+    baker.make(ApiKey, user=user, name="Reader", all_wikis=True)
+    baker.make(ApiKey, user=user, name="Writer", all_wikis=True, can_write=True)
     restricted = baker.make(ApiKey, user=user, name="Restricted")
     baker.make(WikiApiPermission, api_key=restricted, wiki=wiki, can_write=True)
+    baker.make(ApiKey, user=user, name="Empty")
     text = logged_in.get(reverse(URL_NAME)).text
     assert "All wikis (read only)" in text
     assert "All wikis (read and write)" in text
     assert "Wiki (read and write)" in text
+    assert "No wiki access" in text
 
 
 def test_list__query_count_independent_of_key_count(logged_in, user, wiki):

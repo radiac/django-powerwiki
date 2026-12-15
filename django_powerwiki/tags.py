@@ -24,7 +24,7 @@ from .constants import (
 )
 
 if typing.TYPE_CHECKING:
-    from .models import Page, Wiki
+    from .models import ApiKey, Page, Wiki
 
 
 # Shown in place of a tag which fails without saying why
@@ -65,6 +65,7 @@ class RenderContext:
 
     page: Page
     user: AbstractUser
+    api_key: ApiKey | None = None
 
     @property
     def wiki(self) -> Wiki:

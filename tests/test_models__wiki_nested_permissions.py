@@ -214,11 +214,11 @@ def test_key__rules_but_no_match_blocked(tree, user):
     assert list(Wiki.objects.can_api_read(key)) == [x]
 
 
-def test_key__no_rules_unrestricted(tree, user):
+def test_key__all_wikis_unrestricted(tree, user):
     a, b, c, d, x = tree
     user.is_superuser = True
     user.save()
-    key = baker.make(ApiKey, user=user, can_write=True)
+    key = baker.make(ApiKey, user=user, all_wikis=True, can_write=True)
     assert c.can_api_read(key)
     assert c.can_api_write(key)
 
