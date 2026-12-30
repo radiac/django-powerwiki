@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 
 from .. import app_settings
 from ..models import SNIPPET_START, SNIPPET_STOP, Page, Wiki
+from ..tags import TagError
 
 
 def get_wiki(wiki_slug, api_key, require_write=False):
@@ -213,6 +214,21 @@ def action_get_page(
     return data
 
 
+def save_page(page: Page):
+    """
+    Validate and save a page, reporting problems as ValueError
+
+    A tag can refuse a page when it is saved; the save is rolled back.
+    """
+    try:
+        page.full_clean()
+        page.save()
+    except ValidationError as e:
+        raise ValueError(str(e))
+    except TagError as e:
+        raise ValueError(str(e))
+
+
 def action_create_page(api_key, wiki_slug, path, title, content, markup_engine=None):
     wiki = get_wiki(wiki_slug, api_key, require_write=True)
 
@@ -226,11 +242,7 @@ def action_create_page(api_key, wiki_slug, path, title, content, markup_engine=N
         content=content,
         markup_engine=markup_engine or wiki.markup_engine,
     )
-    try:
-        page.full_clean()
-    except ValidationError as e:
-        raise ValueError(str(e))
-    page.save()
+    save_page(page)
 
     return {"path": page.path, "title": page.title}
 
@@ -257,9 +269,5 @@ def action_update_page(
     if markup_engine:
         page.markup_engine = markup_engine
 
-    try:
-        page.full_clean()
-    except ValidationError as e:
-        raise ValueError(str(e))
-    page.save()
+    save_page(page)
     return {"path": page.path, "title": page.title}

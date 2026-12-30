@@ -895,6 +895,7 @@ class Page(models.Model):
         base_url: str = "",
         cache: bool = False,
         api_key: ApiKey | None = None,
+        state: dict | None = None,
     ):
         """
         Render the page to html for the user
@@ -903,10 +904,13 @@ class Page(models.Model):
             base_url (str): If set, links and media will be absolute
             cache (bool): If True, this is being used to build cached data
             api_key (ApiKey): If set, check API key access
+            state (dict): If set, shared with the tags and hooks
         """
         engine_class = get_engine(self.markup_engine)
         engine = engine_class(wiki=self.wiki, page=self)
-        html = engine.render(self.content, user=user, cache=cache, api_key=api_key)
+        html = engine.render(
+            self.content, user=user, cache=cache, api_key=api_key, state=state
+        )
         if base_url:
             from .html import make_absolute
 

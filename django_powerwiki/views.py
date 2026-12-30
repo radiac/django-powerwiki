@@ -15,6 +15,7 @@ from .decorators import (
     permission_required,
     read_required,
 )
+from .tags import TagError
 from .utils import reverse_to_asset, reverse_to_page, title_from_path
 
 
@@ -302,11 +303,17 @@ def page_edit(request, wiki, wiki_slug, page_path):
                     reverse_to_page("powerwiki:page", wiki_slug)
                 )
             else:
-                form.save()
-                messages.success(request, "Page saved.")
-                return HttpResponseRedirect(
-                    reverse_to_page("powerwiki:page", wiki_slug, page_path)
-                )
+                try:
+                    form.save()
+                except TagError as e:
+                    # A tag hook rejected the page, and the save was rolled back
+                    form.add_error(None, str(e))
+                    messages.error(request, "Error processing form.")
+                else:
+                    messages.success(request, "Page saved.")
+                    return HttpResponseRedirect(
+                        reverse_to_page("powerwiki:page", wiki_slug, page_path)
+                    )
         else:
             messages.error(request, "Error processing form.")
 

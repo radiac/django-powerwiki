@@ -20,14 +20,6 @@ from django_powerwiki.tags import (
 )
 
 
-@pytest.fixture
-def clean_registry():
-    """Remove any tags registered by a test"""
-    before = dict(registry._tags)
-    yield
-    registry._tags = before
-
-
 # Registry
 
 
@@ -158,7 +150,7 @@ def test_parse__real_tag_inside_unknown(clean_registry):
 @pytest.fixture
 def context(wiki):
     page = Page.objects.create(wiki=wiki, path="p", title="P")
-    return RenderContext(page=page, user=AnonymousUser())
+    return RenderContext(obj=page, user=AnonymousUser())
 
 
 def test_context_wiki(context):
@@ -268,7 +260,7 @@ def render(page, **kwargs):
     return str(page.render_content(AnonymousUser(), **kwargs))
 
 
-def make_page(wiki, content, engine="markdown"):
+def create_page(wiki, content, engine="markdown"):
     return Page.objects.create(
         wiki=wiki, path="p", title="P", content=content, markup_engine=engine
     )
@@ -281,7 +273,7 @@ def test_page__custom_tag(wiki, clean_registry):
         def render(self, context, cache=False):
             return format_html("<b>{}</b>", self.param.upper())
 
-    page = make_page(wiki, "Say [[shout:hello]] now")
+    page = create_page(wiki, "Say [[shout:hello]] now")
     assert "Say <b>HELLO</b> now" in render(page)
 
 
@@ -292,7 +284,7 @@ def test_page__tag_gets_cache_flag(wiki, clean_registry):
         def render(self, context, cache=False):
             return "cache" if cache else "view"
 
-    page = make_page(wiki, "[[flag:]]")
+    page = create_page(wiki, "[[flag:]]")
     assert "view" in render(page)
     assert "cache" in render(page, cache=True)
     page.refresh_from_db()
@@ -306,14 +298,14 @@ def test_page__tag_can_return_block(wiki, clean_registry):
         def render(self, context, cache=False):
             return mark_safe("<div class='box'><p>in</p></div>")
 
-    page = make_page(wiki, "[[box:]]", engine="html")
+    page = create_page(wiki, "[[box:]]", engine="html")
     assert "<div class='box'><p>in</p></div>" in render(page) or (
         '<div class="box"><p>in</p></div>' in render(page)
     )
 
 
 def test_page__invalid_tag_shows_error(wiki):
-    page = make_page(wiki, "[[image:x|y]] and [[nope:z]]", engine="plain")
+    page = create_page(wiki, "[[image:x|y]] and [[nope:z]]", engine="plain")
     html = render(page)
     assert '<div class="powerwiki__error">An image can\'t have a label</div>' in html
     # An unregistered name isn't an error; it's just text
@@ -322,7 +314,7 @@ def test_page__invalid_tag_shows_error(wiki):
 
 def test_page__index_not_searchable(wiki):
     Page.objects.create(wiki=wiki, path="p/child", title="Uniquechild")
-    page = make_page(wiki, "Intro [[index:]]")
+    page = create_page(wiki, "Intro [[index:]]")
     assert "Uniquechild" in render(page)
     assert "Uniquechild" not in render(page, cache=True)
     page.refresh_from_db()
@@ -331,7 +323,7 @@ def test_page__index_not_searchable(wiki):
 
 @pytest.mark.parametrize("engine", ["markdown", "plain", "html", "restructuredtext"])
 def test_page__escaped_tag_is_literal(wiki, engine):
-    page = make_page(wiki, r"A [\[wiki:x]] tag", engine=engine)
+    page = create_page(wiki, r"A [\[wiki:x]] tag", engine=engine)
     html = render(page)
     assert "[[wiki:x]]" in html
     assert "<a" not in html
@@ -340,14 +332,14 @@ def test_page__escaped_tag_is_literal(wiki, engine):
 
 
 def test_page__escape_only_applies_to_openers(wiki):
-    page = make_page(wiki, r"a \[b\] [[x]]", engine="markdown")
+    page = create_page(wiki, r"a \[b\] [[x]]", engine="markdown")
     html = render(page)
     assert "[b]" in html
     assert 'href="wiki:x"' in html or "/x/" in html
 
 
 def test_page__data_attributes_not_allowed(wiki):
-    page = make_page(wiki, '<p data-hx-post="/x">hi</p>', engine="html")
+    page = create_page(wiki, '<p data-hx-post="/x">hi</p>', engine="html")
     assert "data-hx-post" not in render(page)
 
 

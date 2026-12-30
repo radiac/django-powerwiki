@@ -5,7 +5,8 @@ Wiki tag definitions
 from __future__ import annotations
 
 import typing
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from html import unescape
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
@@ -24,6 +25,8 @@ from .constants import (
 )
 
 if typing.TYPE_CHECKING:
+    from bs4 import BeautifulSoup
+
     from .models import ApiKey, Page, Wiki
 
 
@@ -56,20 +59,44 @@ class TagError(Exception):
     Raise in ``Tag.render`` if the tag is invalid
     """
 
+    def __str__(self):
+        return super().__str__() or ERROR_MESSAGE
+
 
 @dataclass
 class RenderContext:
     """
-    Context for Tag.render
+    Context for rendering tags, shared by every tag and hook in one render
     """
 
-    page: Page
+    #: The object being rendered, usually a ``Page``
+    obj: typing.Any
+
     user: AbstractUser
     api_key: ApiKey | None = None
 
+    #: Dict for tags and hooks to share data
+    state: dict = field(default_factory=dict)
+
+    #: Error messages raised as ``TagError`` during a render, to be shown to the user
+    errors: list[str] = field(default_factory=list)
+
     @property
-    def wiki(self) -> Wiki:
-        return self.page.wiki
+    def page(self) -> Page | None:
+        """
+        The page being rendered, or None if ``obj`` isn't a page
+        """
+        # avoid circular reference
+        from .models import Page
+
+        if isinstance(self.obj, Page):
+            return self.obj
+        return None
+
+    @property
+    def wiki(self) -> Wiki | None:
+        page = self.page
+        return page.wiki if page else None
 
 
 class Registry:
@@ -142,6 +169,43 @@ class Tag:
         """
         self.param = param
 
+    @classmethod
+    def hook_parsed(
+        cls, parsed: list[str | Tag], context: RenderContext, cache: bool
+    ) -> list[str | Tag] | None:
+        """
+        Called with the whole page split into strings and tags, before any tag renders
+
+        Every registered tag class is called, regardless of whether it's on the page.
+
+        Raise ``TagError`` to fail the render
+        """
+        return None
+
+    @classmethod
+    def hook_html(
+        cls, soup: BeautifulSoup, context: RenderContext, cache: bool
+    ) -> BeautifulSoup | None:
+        """
+        Called with the soup once the tags have rendered, before links are resolved
+
+        Every registered tag class is called.
+
+        Change the soup in place, or return a new one; None keeps the soup as it is.
+        """
+        return None
+
+    @classmethod
+    def hook_rendered(
+        cls, content: str, context: RenderContext, cache: bool
+    ) -> str | None:
+        """
+        Called with the finished html
+
+        Every registered tag class is called.
+        """
+        return None
+
     def render(self, context: RenderContext, cache: bool = False) -> str:
         """
         Return the complete HTML to replace the tag with
@@ -166,9 +230,12 @@ def split_label(param: str) -> tuple[str, str]:
     return param, ""
 
 
-def parse(text: str) -> list[str | Tag]:
+def parse(text: str, unescape_params: bool = False) -> list[str | Tag]:
     """
     Split text into plain strings and tag instances
+
+    If ``unescape_params`` is true the text is html, so the html entities are decoded
+    in tag parameters.
 
     The strings keep all of their whitespace. Anything which looks like a tag but isn't
     registered stays as a string.
@@ -199,6 +266,8 @@ def parse(text: str) -> list[str | Tag]:
 
         if ptr != match_open:
             parts.append(text[ptr:match_open])
+        if unescape_params:
+            param = unescape(param)
         parts.append(registry.get(name)(param))
         ptr = end
 
@@ -225,7 +294,7 @@ def render_tag(tag: Tag, context: RenderContext, cache: bool = False) -> str:
         # Like a template variable: html must be marked safe, anything else is escaped
         return conditional_escape(tag.render(context, cache=cache))
     except TagError as e:
-        message = str(e) or ERROR_MESSAGE
+        message = str(e)
     except Exception:
         if settings.DEBUG:
             raise
@@ -233,6 +302,25 @@ def render_tag(tag: Tag, context: RenderContext, cache: bool = False) -> str:
     if cache:
         return ""
     return format_html('<div class="powerwiki__error">{}</div>', message)
+
+
+def run_hook(name: str, value, context: RenderContext, cache: bool):
+    """
+    Pass a value through one hook of every registered tag class, in registration order
+
+    A hook returns the new value, or None to keep it as it is.
+    """
+    for tag_class in list(registry):
+        try:
+            result = getattr(tag_class, name)(value, context, cache)
+        except TagError as e:
+            if cache:
+                raise
+            context.errors.append(str(e))
+            continue
+        if result is not None:
+            value = result
+    return value
 
 
 class LinkTag(Tag):
@@ -303,6 +391,9 @@ class IndexTag(Tag):
         # Irrelevant to search or links
         if cache:
             return ""
+
+        if context.wiki is None:
+            raise TagError("An index can only be used in a wiki page")
 
         # build_index escapes everything it takes from pages
         return mark_safe(

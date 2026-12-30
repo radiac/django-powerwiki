@@ -14,7 +14,7 @@ Features:
 * Optional MCP server so LLMs can use wikis - see :doc:`mcp`
 * Wikis can be nested inside other wikis - see :ref:`nested-wikis`
 * New raw HTML markup engine
-* Wiki syntax is now built from tags which can be extended - see :ref:`custom-tags`.
+* Wiki syntax can now be extended - see :ref:`custom-tags`.
 * Wiki tags can now be escaped - ``[\[`` writes a literal ``[[``
 * Rendered pages are now sanitised using ``nh3``
 * Pages track which pages they link to, and show their backlinks

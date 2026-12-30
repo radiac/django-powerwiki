@@ -9,7 +9,7 @@ from urllib.parse import urljoin, urlparse
 
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
-from django.utils.html import escape
+from django.utils.html import escape, format_html_join
 from django.urls import Resolver404, resolve, reverse
 
 from bs4 import BeautifulSoup
@@ -23,7 +23,14 @@ from .constants import (
     WIKI_SLUG_PATTERN,
 )
 from .models import ApiKey, Asset, Page, Wiki
-from .tags import RenderContext, Tag, parse, render_tag, unprotect_escape
+from .tags import (
+    RenderContext,
+    Tag,
+    parse,
+    render_tag,
+    run_hook,
+    unprotect_escape,
+)
 from .utils import slugify_path
 
 
@@ -187,41 +194,70 @@ def build_index(wiki: Wiki, path: str, user: AbstractUser) -> str:
 
 def process(
     html: str,
-    wiki: Wiki,
-    page: Page,
+    wiki: Optional[Wiki],
+    page: Optional[Page],
     user: AbstractUser,
     cache: bool = False,
     api_key: Optional[ApiKey] = None,
+    context: Optional[RenderContext] = None,
 ):
     """
-    Convert wiki links into relative paths
+    Render wiki tags and convert wiki links into relative paths
+
+    Calls the tag hooks in this order: ``hook_parsed`` with the tags split out of the
+    html, ``hook_html`` with the rendered soup, then ``hook_rendered`` with the
+    finished html.
 
     Arguments:
-        `api_key` (ApiKey): if given, only resolve wikis it can read
+        page (Page): If None, the html is not for a page and links are not resolved
+        api_key (ApiKey): If set, only resolve wikis it can read
+        context (RenderContext): If set, used for the render instead of a new one
     """
+    if context is None:
+        context = RenderContext(obj=page, user=user, api_key=api_key)
+
+    # Render the tags, giving each hook the list of strings and tags first
+    parsed = run_hook("hook_parsed", parse(html, unescape_params=True), context, cache)
+    rendered = []
+    for part in parsed:
+        if isinstance(part, Tag):
+            part = render_tag(part, context, cache=cache)
+        rendered.append(part)
+    html = "".join(rendered)
+
     soup = BeautifulSoup(html, features=app_settings.HTML_PARSER)
+    soup = run_hook("hook_html", soup, context, cache)
 
-    # Render wiki tags, eg [[page|label]]
-    context = RenderContext(page=page, user=user, api_key=api_key)
-    for text in soup.find_all(text=True):
-        parts = parse(str(text))
-        if not any(isinstance(part, Tag) for part in parts):
-            continue
+    if page is not None:
+        _resolve_links(soup, wiki, page, user, api_key)
 
-        replacement = BeautifulSoup(features=app_settings.HTML_PARSER)
-        for part in parts:
-            if isinstance(part, str):
-                replacement.append(part)
-                continue
-            fragment = BeautifulSoup(
-                render_tag(part, context, cache=cache),
-                features=app_settings.HTML_PARSER,
-            )
-            for node in list(fragment.contents):
-                replacement.append(node)
+    # Beautify html
+    for text in soup.find_all(text=re.compile(" -> ")):
+        beautified = text.replace(" -> ", " \u2192 ")
+        text.replace_with(beautified)
 
-        text.replace_with(replacement)
+    html = run_hook("hook_rendered", unprotect_escape(str(soup)), context, cache)
 
+    if context.errors and not cache:
+        errors = format_html_join(
+            "",
+            '<div class="powerwiki__error">{}</div>',
+            ((message,) for message in context.errors),
+        )
+        html = errors + html
+    return html
+
+
+def _resolve_links(
+    soup: BeautifulSoup,
+    wiki: Wiki,
+    page: Page,
+    user: AbstractUser,
+    api_key: Optional[ApiKey] = None,
+):
+    """
+    Resolve links to wiki pages and assets in the soup, in place
+    """
     # Build lookup tables for tags
     #   found[wiki][path] = [tag, tag, tag ...]
     page_tags = defaultdict(lambda: defaultdict(list))
@@ -324,13 +360,6 @@ def process(
                 tag["data-edit"] = edit_url
                 if not asset.pk:
                     tag["data-missing"] = True
-
-    # Beautify html
-    for text in soup.find_all(text=re.compile(" -> ")):
-        beautified = text.replace(" -> ", " \u2192 ")
-        text.replace_with(beautified)
-
-    return unprotect_escape(str(soup))
 
 
 def find_resolved(soup, scheme, name_kwarg):
