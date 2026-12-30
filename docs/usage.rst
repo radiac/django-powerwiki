@@ -194,7 +194,7 @@ Managers can only see users already associated with the wiki. If you want manage
 be able to select from all users on the site, set ``POWERWIKI_LIST_USERS=True``.
 
 
-.. _search:
+.. _searching:
 
 Search
 ======

@@ -189,7 +189,7 @@ object being rendered as ``obj``, and it is then available to your tags and hook
     engine = get_engine("markdown")(wiki=None, page=None)
     html = engine.render(todo.description, user=request.user, obj=todo)
 
- Because it isn't a ``Page``, ``context.page`` and ``context.wiki`` are
+Because it isn't a ``Page``, ``context.page`` and ``context.wiki`` are
 ``None``, and links to wiki pages and assets are not resolved.
 
 Tags which need a page, such as ``[[index:]]``, should check ``context.page`` and raise

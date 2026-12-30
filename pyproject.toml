@@ -57,8 +57,11 @@ dev = [
     "pytest-cov",
     "pytest-django",
     # Docs
-    "sphinx",
+    { include-group = "docs" },
     "sphinx-autobuild",
+]
+docs = [
+    "sphinx",
     "furo-radiac @ git+https://github.com/radiac/furo-radiac.git",
 ]
 

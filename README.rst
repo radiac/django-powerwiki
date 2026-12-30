@@ -4,19 +4,28 @@ Django Powerwiki - Run multiple wikis in Django
 
 A wiki system for Django 5.2+ on Python 3.11+.
 
+|pypi| |docs| |tests| |coverage|
+
+.. |pypi| image:: https://img.shields.io/pypi/v/django-powerwiki.svg?style=for-the-badge
+    :target: https://pypi.org/project/django-powerwiki/
+    :alt: PyPI
+
+.. |docs| image:: https://img.shields.io/readthedocs/django-powerwiki?style=for-the-badge
+    :target: https://django-powerwiki.readthedocs.io/en/latest/
+    :alt: Documentation
+
+.. |tests| image:: https://img.shields.io/github/actions/workflow/status/radiac/django-powerwiki/ci.yml?branch=main&style=for-the-badge
+    :target: https://github.com/radiac/django-powerwiki/actions/workflows/ci.yml
+    :alt: Tests
+
+.. |coverage| image:: https://img.shields.io/codecov/c/github/radiac/django-powerwiki/main?token=5VZNPABZ7E&style=for-the-badge
+    :target: https://codecov.io/gh/radiac/django-powerwiki
+    :alt: Coverage
+
 * Project site: https://radiac.net/projects/django-powerwiki/
 * Documentation: https://django-powerwiki.readthedocs.io/en/latest/
 * Source code: https://github.com/radiac/django-powerwiki
 * PyPI: https://pypi.org/project/django-powerwiki/
-
-.. image:: https://img.shields.io/pypi/v/django-powerwiki.svg
-    :target: https://pypi.org/project/django-powerwiki/
-
-.. image:: https://github.com/radiac/django-powerwiki/actions/workflows/ci.yml/badge.svg
-    :target: https://github.com/radiac/django-powerwiki/actions/workflows/ci.yml
-
-.. image:: https://codecov.io/gh/radiac/django-powerwiki/branch/develop/graph/badge.svg?token=5VZNPABZ7E
-    :target: https://codecov.io/gh/radiac/django-powerwiki
 
 Powerwiki lets you run a single wiki or multiple wikis to help you organise your data
 and control access. It also has an API so you can integrate it with other software, and
