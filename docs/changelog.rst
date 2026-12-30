@@ -5,8 +5,8 @@ Powerwiki Changes
 Changelog
 =========
 
-0.6.0, TBC
-----------
+0.6.0, 2026-12-30
+-----------------
 
 Features:
 
